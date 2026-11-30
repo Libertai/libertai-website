@@ -2,9 +2,17 @@
  * Client-side price refresh. The markup already carries build-time prices, so
  * this only corrects drift since the last deploy.
  */
-import { fetchTextModels, usd, type AggregateModel } from "../../lib/pricing.ts";
+import { fetchTextModels as fetchAggregate, usd, type AggregateModel } from "../../lib/pricing.ts";
 
-export { fetchTextModels, usd };
+export { usd };
+
+/** One read of the pricing aggregate per page, shared by every script that asks. */
+let pending: Promise<Map<string, AggregateModel>> | undefined;
+export const fetchTextModels = (): Promise<Map<string, AggregateModel>> =>
+	(pending ??= fetchAggregate().catch((e: unknown) => {
+		pending = undefined;
+		throw e;
+	}));
 
 /** Rows for models the aggregate no longer serves, so a retired model disappears. */
 const dropRow = (el: HTMLElement): void => {

@@ -1,0 +1,284 @@
+---
+// The companies page, in the same "AI-lab standard" world as the homepage. The
+// hero plays the route a company takes from first call to production; the
+// audit section hands a security team the live evidence. Content comes from
+// src/i18n/services.ts so the two languages cannot drift.
+import Shell from "../variants/standard/Shell.astro";
+import Icon from "../variants/standard/Icon.astro";
+import "../../styles/standard-shared.css";
+import "../../styles/services-standard.css";
+import { loadAttestation, EXPLORER_URL, VERIFYING_URL } from "../../lib/attestation.ts";
+import { services } from "../../i18n/services.ts";
+
+interface Props {
+	lang: "en" | "fr";
+}
+const { lang } = Astro.props;
+const fr = lang === "fr";
+const t = services[lang];
+const att = await loadAttestation();
+
+const MAIL = "mailto:contact@libertai.io";
+const path = fr ? "/fr/services" : "/services";
+const alt = fr ? "/services" : "/fr/services";
+const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+const measure = att.measurement;
+const step = (i: number) => String(i + 1).padStart(2, "0");
+const TRUST_URL = "https://docs.libertai.io/concepts/trust-model.html";
+const apiOffer = t.offer.items.find((i) => i.k === "inference")!;
+
+const auditIcons = ["doc", "building", "code", "chip"] as const;
+const termIcons = { door: "building", terminal: "terminal", chip: "gift", seal: "shield" } as const;
+type TermIcon = keyof typeof termIcons;
+---
+
+<Shell lang={lang} title={t.meta.title} description={t.meta.description} path={path} alt={alt} active="services">
+	<main id="main">
+		<!-- ============================================================= HERO -->
+		<header class="hero sub-hero" id="top">
+			<div class="hero-bg" aria-hidden="true">
+				<div class="hero-grid"></div>
+				<div class="hero-glow"></div>
+				<div class="hero-fade"></div>
+			</div>
+			<div class="wrap hero-split">
+				<div class="hero-copy">
+					<h1 class="hero-h1">{t.hero.h1.map((line) => <span class="ln">{line} </span>)}</h1>
+					<p class="hero-sub" set:html={t.hero.sub} />
+					<div class="hero-cta">
+						<a class="btn btn-primary btn-lg" href={MAIL}>{t.hero.contact}<Icon name="arrow" /></a>
+						<a class="btn btn-quiet btn-lg" href="#offer">{t.hero.offer}</a>
+					</div>
+					<ul class="hero-points">
+						{
+							t.hero.avail.map((a) => (
+								<li>
+									<Icon name="check" />
+									{a}
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				<figure class="inst-wrap rt-wrap" aria-label={t.tv.aria}>
+					<div class="inst rt" id="route">
+						<div class="inst-bar">
+							<span class="inst-title"><Icon name="building" />{t.tv.title}</span>
+							<span class="rt-bar-r">
+								<button class="inst-btn rt-replay" type="button" data-rt-replay hidden>{t.tv.replay}</button>
+								<span class="inst-state" data-state="live" data-rt-state>
+									<span class="st-dot" aria-hidden="true"></span>
+									<span data-rt-word data-wait={t.tv.wait} data-done={t.tv.done}>{t.tv.done}</span>
+								</span>
+							</span>
+						</div>
+						<ol class="rt-ops" style="--p:1">
+							{
+								t.tv.ops.map((op, i) => (
+									<li class="rt-op" data-st="done">
+										<span class="rt-no mono" aria-hidden="true">
+											{step(i)}
+										</span>
+										<div class="rt-main">
+											<p class="rt-head">
+												<b>{op.t}</b>
+												<span>{op.d}</span>
+											</p>
+											<p class="rt-chk">
+												<span class="rt-mark" aria-hidden="true">
+													<Icon name="check" />
+												</span>
+												<span class="rt-chk-t">{op.chk}</span>
+												{i === 1 ? (
+													<span class="rt-v mono" data-live-measure-short>
+														{short(measure)}
+													</span>
+												) : op.v ? (
+													<span class="rt-v mono">{op.v}</span>
+												) : null}
+											</p>
+										</div>
+										<span class="rt-stamp">
+											<Icon name="check" />
+											{op.stamp}
+										</span>
+									</li>
+								))
+							}
+						</ol>
+						<div class="inst-foot">
+							<div class="ro">
+								<span class="ro-k">{t.tv.cleared}</span>
+								<span class="ro-v"><span data-rt-count>{t.tv.ops.length}</span><small>/ {t.tv.ops.length}</small></span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">{t.tv.measure}</span>
+								<span class="ro-v mono rt-hash" data-live-measure-short>{short(measure)}</span>
+							</div>
+						</div>
+					</div>
+					<figcaption class="inst-cap">{t.tv.cap}</figcaption>
+				</figure>
+			</div>
+		</header>
+
+		<!-- ============================================================ STACK -->
+		<section class="ruled svc-section" id="offer">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{t.offer.h2}</h2>
+					<p class="lead">{t.offer.lead}</p>
+				</div>
+				<div class="svc-grid">
+					{
+						t.offer.items.map((item, i) => (
+							<a
+								class="card spot svc-card rv"
+								style={`--rd:${(i % 2) * 80}ms`}
+								href={item.href}
+								target={item.ext ? "_blank" : undefined}
+								rel={item.ext ? "noopener" : undefined}
+							>
+								<div class="svc-card-top">
+									<h3>{item.name}</h3>
+									<span class="chip">{item.tag}</span>
+								</div>
+								<p class="svc-card-t">{item.t}</p>
+								<p class="svc-card-d">{item.d}</p>
+								<div class="svc-card-foot">
+									<span class="svc-ep mono">{item.ep}</span>
+									<span class="svc-card-cta">
+										{item.cta}
+										<Icon name={item.ext ? "ext" : "arrow"} />
+									</span>
+								</div>
+							</a>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================================ AUDIT -->
+		<section class="ruled svc-section" id="audit">
+			<div class="wrap split">
+				<div>
+					<div class="sec-head">
+						<h2 class="h2">{t.audit.h2}</h2>
+						<p class="lead">{t.audit.lead}</p>
+					</div>
+					<ul class="rows">
+						{
+							t.audit.items.map((item, i) => (
+								<li class="rv" style={`--rd:${i * 60}ms`}>
+									<span class="row-ic">
+										<Icon name={auditIcons[i] ?? "shield"} />
+									</span>
+									<div>
+										<h3>{item.t}</h3>
+										<p>{item.d}</p>
+										{item.link && (
+											<a class="go-link" href={item.link.href}>
+												{item.link.label}
+												<Icon name="arrow" />
+											</a>
+										)}
+									</div>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				<div class="split-sticky">
+					<aside class="inst svc-packet rv" style="--rd:120ms" aria-label={t.audit.packet.title}>
+						<div class="inst-bar">
+							<span class="inst-title"><Icon name="shield" />{t.audit.packet.title}</span>
+							<span class="inst-state" data-state="live">
+								<span class="st-dot" aria-hidden="true"></span>
+								{t.audit.packet.live}
+							</span>
+						</div>
+						<div class="inst-body">
+							<p class="pk-k">{t.audit.packet.measure}</p>
+							<p class="pk-hash mono" data-live-measure>{measure}</p>
+							<dl class="pk-dl">
+								<div>
+									<dt>{t.audit.packet.published}</dt>
+									<dd class="mono">V-PROGRAM {short(att.itemHash)}</dd>
+								</div>
+								<div>
+									<dt>{t.audit.packet.host}</dt>
+									<dd class="mono">{att.vcpu} · H200 {att.gpuArch}/{att.gpuMode}</dd>
+								</div>
+								<div>
+									<dt>{t.audit.packet.operator}</dt>
+									<dd>{t.audit.packet.operatorV}</dd>
+								</div>
+								<div>
+									<dt>{t.audit.packet.endpoint}</dt>
+									<dd class="mono">{t.audit.packet.endpointV}</dd>
+								</div>
+							</dl>
+						</div>
+						<div class="pk-links">
+							<a href={VERIFYING_URL} target="_blank" rel="noopener">{t.audit.packet.verify}<Icon name="ext" /></a>
+							<a href={EXPLORER_URL} target="_blank" rel="noopener">{t.audit.packet.explorer}<Icon name="ext" /></a>
+							<a href={TRUST_URL}>{t.audit.packet.trust}<Icon name="ext" /></a>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================================ TERMS -->
+		<section class="ruled svc-section" id="terms">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{t.terms.h2}</h2>
+				</div>
+				<div class="svc-terms card spot rv">
+					{
+						t.terms.items.map((item) => (
+							<article class:list={["svc-term", { "has-v": !!item.v }]}>
+								<Icon name={termIcons[item.icon as TermIcon]} class="svc-term-ic" />
+								<h3>{item.t}</h3>
+								{item.v ? <span class="svc-term-v">{item.v}</span> : null}
+								<p>{item.d}</p>
+							</article>
+						))
+					}
+				</div>
+				<p class="svc-terms-note">
+					<span>{t.terms.note}</span>
+					<a class="go-link" href={t.terms.pricingHref}>{t.terms.pricing}<Icon name="arrow" /></a>
+				</p>
+			</div>
+		</section>
+
+		<!-- ============================================================ FINAL -->
+		<section class="final">
+			<div class="final-bg" aria-hidden="true">
+				<canvas class="gl" id="finalGl"></canvas>
+				<div class="final-glow"></div>
+			</div>
+			<div class="wrap final-in">
+				<h2 class="final-h">
+					<span class="ln">{t.final.h2[0]}</span>
+					<span class="ln">{t.final.h2[1]}</span>
+				</h2>
+				<p class="final-lead">{t.final.lead}</p>
+				<div class="final-cta">
+					<a class="btn btn-primary btn-lg" href={MAIL}>{t.final.cta}<Icon name="arrow" /></a>
+					<a class="btn btn-quiet btn-lg" href={apiOffer.href}>{t.final.api}</a>
+				</div>
+				<p class="final-note">{t.final.note}</p>
+			</div>
+		</section>
+	</main>
+</Shell>
+
+<script>
+	import "../../scripts/variants/std-services.ts";
+</script>

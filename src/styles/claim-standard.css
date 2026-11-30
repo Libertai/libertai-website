@@ -1,0 +1,231 @@
+/* The event claim page, on standard.css and standard-shared.css. */
+
+/* ---- the offer: two credit cards in an instrument ---- */
+.claim-cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+	transition: opacity 0.4s var(--ease);
+}
+.claim-offer.off .claim-cards {
+	opacity: 0.4;
+	filter: saturate(0.4);
+}
+.claim-card {
+	padding: 16px 16px 14px;
+	border-radius: 14px;
+	box-shadow:
+		0 26px 60px -32px rgba(124, 92, 255, 0.75),
+		inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.claim-card .ccard-brand {
+	font-size: 15px;
+}
+.claim-card .claim-aleph {
+	display: inline-flex;
+	align-items: center;
+}
+.claim-card .ccard-brand i {
+	display: inline-block;
+	margin-left: -0.065em;
+	font-style: normal;
+	transform: skewX(-12deg);
+	transform-origin: 0 100%;
+}
+.claim-card .ccard-chip {
+	width: 30px;
+	height: 22px;
+	border-radius: 5px;
+}
+.claim-card .ccard-amt {
+	font-size: clamp(38px, 3.6vw, 48px);
+}
+.claim-card .ccard-amt i {
+	margin-right: 2px;
+	font-size: 0.55em;
+	font-style: normal;
+	font-weight: 500;
+	vertical-align: 0.6em;
+	color: rgba(245, 245, 247, 0.7);
+}
+.claim-card .ccard-foot {
+	font-size: 12.5px;
+}
+/* Aleph's card takes the cooler half of the palette */
+.claim-card-aleph {
+	border-color: rgba(143, 214, 255, 0.32);
+	background:
+		radial-gradient(120% 120% at 100% 0%, rgba(143, 214, 255, 0.2), transparent 55%),
+		radial-gradient(120% 140% at 0% 100%, rgba(80, 96, 230, 0.5), transparent 60%),
+		linear-gradient(160deg, #141a30, #0c0e1a);
+	box-shadow:
+		0 26px 60px -32px rgba(90, 130, 255, 0.7),
+		inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.claim-aleph svg {
+	width: auto;
+	height: 15px;
+}
+.claim-cards .ccard-sheen {
+	animation-duration: 9s;
+}
+.claim-card-aleph .ccard-sheen {
+	animation-delay: 1.2s;
+}
+
+.claim-status[data-tone="off"] .st-dot {
+	background: var(--red);
+	box-shadow: 0 0 10px rgba(255, 107, 136, 0.7);
+}
+.claim-status[data-tone="off"] .st-dot::after {
+	display: none;
+}
+.claim-msg {
+	margin-top: 14px;
+	padding: 12px 14px;
+	border-radius: 11px;
+	border: 1px solid var(--line);
+	background: rgba(255, 255, 255, 0.025);
+}
+.claim-msg p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--fg-3);
+}
+.claim-msg .claim-msg-t {
+	margin-bottom: 3px;
+	font-weight: 550;
+	color: var(--fg);
+}
+.inst-foot[hidden] {
+	display: none;
+}
+
+/* ---- what you get ---- */
+.claim-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+.claim-prod {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 28px 26px 26px;
+}
+.claim-prod-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.claim-brand {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--fg-2);
+}
+.claim-prod h3 {
+	margin: 6px 0 0;
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: -0.025em;
+	color: var(--fg);
+}
+.claim-prod > p {
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.6;
+	color: var(--fg-3);
+}
+.claim-prod ul {
+	display: grid;
+	gap: 9px;
+	margin: 6px 0 0;
+	padding: 16px 0 0;
+	border-top: 1px solid var(--line);
+	list-style: none;
+}
+.claim-prod li {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--fg-2);
+}
+.claim-prod li svg {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	margin-top: 3px;
+	color: var(--live);
+}
+.claim-prod .go-link {
+	margin-top: auto;
+	padding-top: 14px;
+}
+
+/* ---- how it works ---- */
+.claim-steps {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--line);
+}
+.claim-steps li {
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr);
+	gap: 16px;
+	padding: 20px 0;
+	border-bottom: 1px solid var(--line);
+}
+.claim-step-n {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	border: 1px solid var(--line-2);
+	background: rgba(255, 255, 255, 0.03);
+	font-size: 13px;
+	font-weight: 560;
+	color: var(--fg);
+	font-variant-numeric: tabular-nums;
+}
+.claim-steps h3 {
+	margin: 4px 0 4px;
+	font-size: 16px;
+	font-weight: 560;
+	letter-spacing: -0.01em;
+	color: var(--fg);
+}
+.claim-steps p {
+	margin: 0;
+	font-size: 14.5px;
+	line-height: 1.55;
+	color: var(--fg-3);
+}
+#how .split {
+	align-items: center;
+}
+
+@media (max-width: 900px) {
+	.claim-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 480px) {
+	.claim-cards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.claim-card {
+		aspect-ratio: 2.1;
+	}
+}
+.claim-card-aleph .ccard-chip {
+	background:
+		linear-gradient(90deg, transparent 47%, rgba(0, 0, 0, 0.25) 47% 53%, transparent 53%),
+		linear-gradient(0deg, transparent 47%, rgba(0, 0, 0, 0.25) 47% 53%, transparent 53%),
+		linear-gradient(135deg, #e3f2ff, #8fb2e6);
+}

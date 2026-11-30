@@ -1,0 +1,1084 @@
+/* ===========================================================================
+ * The fab: LibertAI's site-wide system.
+ *
+ * Three zones of a working semiconductor fab, each a full surface:
+ *   .z-amber  the lithography yellow bay (drenched amber, carbon ink)
+ *   .z-white  the cleanroom proper (filtered off-white, brushed stainless)
+ *   .z-sub    the sub-fab under the floor (carbon, amber valve labels)
+ * Components read their colours from the zone they sit in, so one door,
+ * plate or lamp works in all three. UV exposure violet is reserved for the
+ * single thing a section proves.
+ * ======================================================================== */
+
+@font-face {
+	font-family: "Archivo";
+	src: url("/fonts/Archivo-var.woff2") format("woff2-variations");
+	font-weight: 100 900;
+	font-stretch: 62% 125%;
+	font-style: normal;
+	font-display: swap;
+}
+/* only the italic "AI" of the wordmark */
+@font-face {
+	font-family: "Archivo";
+	src: url("/fonts/Archivo-italic-AI.woff2") format("woff2-variations");
+	font-weight: 100 900;
+	font-stretch: 62% 125%;
+	font-style: italic;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Martian Mono";
+	src: url("/fonts/MartianMono-var.woff2") format("woff2-variations");
+	font-weight: 100 800;
+	font-stretch: 75% 112.5%;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Doto";
+	src: url("/fonts/Doto-var.woff2") format("woff2-variations");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+:root {
+	--amber: #ffb000;
+	--amber-hi: #ffc53d;
+	--amber-lo: #e89c00;
+	--amber-deep: #c98400;
+	--carbon: #15120c;
+	--carbon-2: #4a3a10;
+	--white: #f3f4f1;
+	--white-2: #e8eae6;
+	--steel-1: #dde1e3;
+	--steel-2: #c8cdd2;
+	--steel-3: #9aa1a8;
+	--steel-4: #6c737a;
+	--ink: #15120c;
+	--ink-2: #575c5f;
+	--seam: #cfd3d4;
+	--sub: #121310;
+	--sub-2: #1a1c18;
+	--sub-3: #23261f;
+	--sub-seam: #2e3129;
+	--sub-ink: #e9eae5;
+	--sub-ink-2: #a2a79d;
+	--bay: #0e0b07;
+	--bay-2: #17120b;
+	--bay-ink: #fff3dc;
+	--bay-ink-2: rgba(255, 236, 205, 0.66);
+	--uv: #5b2eff;
+	--uv-hi: #9a82ff;
+	--hazard: #e5361b;
+	--go: #1fbf72;
+
+	--f-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+	--f-mono: "Martian Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+	--f-dot: "Doto", "Martian Mono", ui-monospace, monospace;
+
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-door: cubic-bezier(0.65, 0, 0.35, 1);
+	--gutter: clamp(16px, 4vw, 56px);
+	--max: 1440px;
+	--nav-h: 64px;
+}
+
+/* ---------------------------------------------------------------- base -- */
+
+html:has(body.fab) {
+	scroll-padding-top: calc(var(--nav-h) + 24px);
+	background: var(--carbon);
+	scrollbar-color: var(--steel-4) var(--carbon);
+}
+body.fab {
+	margin: 0;
+	background: var(--white);
+	color: var(--ink);
+	font-family: var(--f-sans);
+	font-size: 17px;
+	line-height: 1.55;
+	font-stretch: 100%;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	caret-color: var(--uv);
+	overflow-x: clip;
+}
+.fab *,
+.fab *::before,
+.fab *::after {
+	box-sizing: border-box;
+}
+.fab ::selection {
+	background: var(--carbon);
+	color: var(--amber);
+}
+.fab .z-sub ::selection,
+.fab footer.fabfoot ::selection {
+	background: var(--amber);
+	color: var(--carbon);
+}
+:where(.fab) a {
+	color: inherit;
+	text-underline-offset: 0.22em;
+	text-decoration-thickness: 1px;
+}
+.fab :focus-visible {
+	outline: 2px solid var(--uv);
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+.fab .z-amber :focus-visible {
+	outline-color: var(--carbon);
+}
+.fab .z-sub :focus-visible,
+.fab footer.fabfoot :focus-visible {
+	outline-color: var(--amber);
+}
+:where(.fab) :is(img, svg, canvas) {
+	display: block;
+	max-width: 100%;
+}
+:where(.fab) :is(h1, h2, h3, h4, p, ul, ol, figure, pre, dl, dd) {
+	margin: 0;
+}
+:where(.fab) :is(ul, ol) {
+	padding: 0;
+	list-style: none;
+}
+:where(.fab) button {
+	font: inherit;
+	color: inherit;
+}
+.fab .tab,
+.fab table {
+	font-variant-numeric: tabular-nums;
+}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* ---------------------------------------------------------------- zones -- */
+
+.z-amber {
+	--bg: var(--bay);
+	--fg: var(--bay-ink);
+	--fg-2: var(--bay-ink-2);
+	--line: rgba(255, 214, 150, 0.14);
+	--panel: rgba(255, 236, 205, 0.04);
+	--panel-2: rgba(255, 236, 205, 0.08);
+	--accent: var(--amber);
+	--proof: var(--uv-hi);
+	background: var(--bg);
+	color: var(--fg);
+}
+.z-white {
+	--bg: var(--white);
+	--fg: var(--ink);
+	--fg-2: var(--ink-2);
+	--line: var(--seam);
+	--panel: #fbfbfa;
+	--panel-2: var(--white-2);
+	--accent: var(--amber);
+	--proof: var(--uv);
+	background: var(--bg);
+	color: var(--fg);
+}
+.z-sub {
+	--bg: var(--sub);
+	--fg: var(--sub-ink);
+	--fg-2: var(--sub-ink-2);
+	--line: var(--sub-seam);
+	--panel: var(--sub-2);
+	--panel-2: var(--sub-3);
+	--accent: var(--amber);
+	--proof: var(--uv-hi);
+	background: var(--bg);
+	color: var(--fg);
+}
+
+.wrap {
+	width: 100%;
+	max-width: var(--max);
+	margin: 0 auto;
+	padding: 0 var(--gutter);
+}
+
+/* ----------------------------------------------------------------- type -- */
+
+.display {
+	font-family: var(--f-sans);
+	font-stretch: 112%;
+	font-weight: 340;
+	font-size: clamp(46px, 6.6vw, 112px);
+	line-height: 0.98;
+	letter-spacing: -0.04em;
+	text-wrap: balance;
+}
+.h2 {
+	font-family: var(--f-sans);
+	font-stretch: 112%;
+	font-weight: 360;
+	font-size: clamp(34px, 3.9vw, 64px);
+	line-height: 1.02;
+	letter-spacing: -0.035em;
+	text-wrap: balance;
+}
+.h3 {
+	font-stretch: 104%;
+	font-weight: 520;
+	font-size: clamp(19px, 1.5vw, 23px);
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+}
+.lead {
+	font-weight: 380;
+	font-size: clamp(17px, 1.3vw, 19.5px);
+	line-height: 1.5;
+	color: var(--fg-2);
+	max-width: 56ch;
+	text-wrap: pretty;
+}
+.lead b,
+.lead strong {
+	color: var(--fg);
+	font-weight: 600;
+}
+/* door signage: wide caps, the voice of the building itself */
+.sign {
+	font-family: var(--f-sans);
+	font-stretch: 125%;
+	font-weight: 560;
+	font-size: 10.5px;
+	line-height: 1.2;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+.mono {
+	font-family: var(--f-mono);
+	font-stretch: 87.5%;
+	font-size: 13px;
+	letter-spacing: 0;
+}
+/* instrument readouts only */
+.dot {
+	font-family: var(--f-dot);
+	font-weight: 800;
+	letter-spacing: 0.02em;
+	font-variant-numeric: tabular-nums;
+}
+.wordmark {
+	font-family: var(--f-sans);
+	font-stretch: 100%;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.wordmark i {
+	font-style: italic;
+	font-weight: 700;
+	padding-right: 0.04em;
+}
+
+/* --------------------------------------------------------------- lamps -- */
+
+/* an interlock lamp: state is always a word beside it, never colour alone */
+.lamp {
+	--c: var(--steel-3);
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--c);
+	box-shadow:
+		0 0 0 1.5px color-mix(in srgb, var(--c) 35%, transparent),
+		0 0 10px 1px color-mix(in srgb, var(--c) 55%, transparent);
+	flex: none;
+}
+.lamp.off {
+	--c: transparent;
+	box-shadow: inset 0 0 0 1.5px currentColor;
+	opacity: 0.45;
+}
+.lamp.go {
+	--c: var(--go);
+}
+.lamp.hold {
+	--c: var(--amber);
+}
+.z-amber .lamp.hold {
+	--c: var(--carbon);
+	box-shadow: none;
+}
+.lamp.uv {
+	--c: var(--uv);
+}
+.lamp.fail {
+	--c: var(--hazard);
+}
+.lamp.blink {
+	animation: lamp-blink 1.6s steps(1, end) infinite;
+}
+@keyframes lamp-blink {
+	50% {
+		opacity: 0.25;
+	}
+}
+
+/* andon signal tower: three stacked lamps, the top-lit one is the state */
+.andon {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 2px;
+	background: var(--carbon);
+}
+.andon i {
+	width: 7px;
+	height: 5px;
+	border-radius: 1px;
+	background: #3a3a33;
+}
+.andon[data-state="live"] i:nth-child(3) {
+	background: var(--go);
+	box-shadow: 0 0 6px var(--go);
+}
+.andon[data-state="wait"] i:nth-child(2) {
+	background: var(--amber);
+	box-shadow: 0 0 6px var(--amber);
+}
+.andon[data-state="down"] i:nth-child(1) {
+	background: var(--hazard);
+	box-shadow: 0 0 6px var(--hazard);
+}
+
+/* --------------------------------------------------------------- buttons -- */
+
+.btn {
+	--b-bg: var(--fg);
+	--b-fg: var(--bg);
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	height: 44px;
+	padding: 0 18px;
+	border: 1px solid var(--b-bg);
+	border-radius: 3px;
+	background: var(--b-bg);
+	color: var(--b-fg);
+	font-family: var(--f-sans);
+	font-stretch: 104%;
+	font-weight: 520;
+	font-size: 14.5px;
+	letter-spacing: -0.005em;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 0.25s var(--ease-out),
+		color 0.25s var(--ease-out),
+		border-color 0.25s var(--ease-out),
+		transform 0.25s var(--ease-out);
+}
+.btn svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.35s var(--ease-out);
+}
+.btn:hover svg {
+	transform: translateX(3px);
+}
+.btn:active {
+	transform: translateY(1px);
+}
+.btn.ghost {
+	background: transparent;
+	color: var(--fg);
+	border-color: var(--line);
+}
+.btn.ghost:hover {
+	border-color: var(--fg);
+}
+.btn.amber {
+	--b-bg: var(--amber);
+	--b-fg: var(--carbon);
+}
+.btn.amber:hover {
+	--b-bg: var(--amber-hi);
+}
+.z-white .btn:not(.ghost):not(.amber):hover {
+	--b-bg: #2a2c2e;
+}
+.z-amber .btn:not(.ghost):not(.amber):hover {
+	--b-bg: #fff;
+}
+
+.arrowlink {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+	text-decoration: none;
+	border-bottom: 1px solid var(--line);
+	padding-bottom: 2px;
+	transition: border-color 0.25s var(--ease-out);
+}
+.arrowlink:hover {
+	border-color: currentColor;
+}
+.arrowlink svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* ------------------------------------------------------- airlock doors -- */
+
+/*
+ * The site's primary call to action: a frosted glass airlock panel. On hover
+ * or focus its two halves part a few pixels, the seam fills with the light of
+ * the room beyond, and the interlock lamp goes from hold to open.
+ */
+.doors {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+.door {
+	--d-glass: rgba(255, 238, 210, 0.055);
+	--d-edge: rgba(255, 220, 160, 0.2);
+	--d-ink: var(--bay-ink);
+	--d-ink-2: var(--bay-ink-2);
+	--d-light: rgba(255, 206, 120, 0.9);
+	position: relative;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	min-height: 136px;
+	padding: 16px 18px 15px;
+	border-radius: 4px;
+	text-decoration: none;
+	color: var(--d-ink);
+	isolation: isolate;
+	overflow: hidden;
+	background: var(--d-glass);
+	box-shadow: inset 0 0 0 1px var(--d-edge);
+	backdrop-filter: blur(14px) saturate(1.2);
+	-webkit-backdrop-filter: blur(14px) saturate(1.2);
+	transition:
+		box-shadow 0.5s var(--ease-out),
+		transform 0.6s var(--ease-out),
+		background-color 0.5s var(--ease-out);
+}
+/* the seam between the two halves, and the light that comes through it */
+.door::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: 1px;
+	z-index: -1;
+	background: linear-gradient(180deg, transparent, var(--d-edge) 20%, var(--d-edge) 80%, transparent);
+	transition:
+		width 0.7s var(--ease-door),
+		background 0.5s var(--ease-out),
+		box-shadow 0.6s var(--ease-out);
+	transform: translateX(-50%);
+}
+.door::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -2;
+	background: radial-gradient(60% 120% at 50% 110%, rgba(255, 190, 90, 0.22), transparent 70%);
+	opacity: 0;
+	transition: opacity 0.6s var(--ease-out);
+}
+.door .d-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	color: var(--d-ink-2);
+}
+.door .d-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-family: var(--f-mono);
+	font-stretch: 87.5%;
+	font-size: 10px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+.door .d-state .on {
+	display: none;
+}
+.door .d-act {
+	align-self: end;
+	font-stretch: 108%;
+	font-weight: 420;
+	font-size: clamp(20px, 1.65vw, 25px);
+	line-height: 1.1;
+	letter-spacing: -0.025em;
+	padding-top: 16px;
+}
+.door .d-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 12px;
+	padding-top: 10px;
+	border-top: 1px solid var(--d-edge);
+	font-family: var(--f-mono);
+	font-stretch: 87.5%;
+	font-size: 11px;
+	color: var(--d-ink-2);
+}
+.door .d-foot svg {
+	width: 16px;
+	height: 16px;
+	transition: transform 0.5s var(--ease-out);
+}
+.door .d-beam {
+	display: none;
+}
+.door .lamp.hold {
+	--c: var(--amber);
+}
+@media (hover: hover) {
+	.door:hover,
+	.door:focus-visible {
+		transform: translateY(-2px);
+		background: rgba(255, 238, 210, 0.085);
+		box-shadow:
+			inset 0 0 0 1px rgba(255, 220, 160, 0.38),
+			0 24px 50px -30px rgba(255, 170, 40, 0.45);
+	}
+	.door:hover::before,
+	.door:focus-visible::before {
+		width: 14px;
+		background: linear-gradient(180deg, transparent, var(--d-light) 18%, var(--d-light) 82%, transparent);
+		box-shadow: 0 0 24px 6px rgba(255, 190, 90, 0.35);
+	}
+	.door:hover::after,
+	.door:focus-visible::after {
+		opacity: 1;
+	}
+	.door:hover .d-state .off,
+	.door:focus-visible .d-state .off {
+		display: none;
+	}
+	.door:hover .d-state .on,
+	.door:focus-visible .d-state .on {
+		display: inline;
+	}
+	.door:hover .lamp,
+	.door:focus-visible .lamp {
+		--c: var(--go);
+	}
+	.door:hover .d-foot svg,
+	.door:focus-visible .d-foot svg {
+		transform: translateX(3px);
+	}
+}
+.door:focus-visible {
+	outline-offset: 4px;
+}
+/* the same panel in the white bay: clear glass on steel */
+.z-white .door,
+.door.steel {
+	--d-glass: #fff;
+	--d-edge: var(--seam);
+	--d-ink: var(--ink);
+	--d-ink-2: var(--ink-2);
+	--d-light: rgba(255, 176, 0, 0.9);
+	backdrop-filter: none;
+	box-shadow:
+		inset 0 0 0 1px var(--seam),
+		0 18px 40px -34px rgba(21, 18, 12, 0.5);
+}
+.z-white .door:hover,
+.z-white .door:focus-visible {
+	background: #fff;
+	box-shadow:
+		inset 0 0 0 1px #b9bfc3,
+		0 24px 50px -30px rgba(21, 18, 12, 0.35);
+}
+.z-sub .door {
+	--d-glass: rgba(255, 255, 255, 0.03);
+	--d-edge: var(--sub-seam);
+	--d-ink: var(--sub-ink);
+	--d-ink-2: var(--sub-ink-2);
+}
+
+@media (max-width: 860px) {
+	.doors {
+		grid-template-columns: 1fr;
+		gap: 8px;
+	}
+	.door {
+		min-height: 0;
+		grid-template-rows: auto auto auto;
+	}
+	.door .d-act {
+		padding-top: 8px;
+	}
+}
+
+/* ------------------------------------------------------- panels, plates -- */
+
+/* an equipment panel: white, a hairline, a soft shadow */
+.panel {
+	position: relative;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	box-shadow: 0 24px 48px -40px rgba(21, 18, 12, 0.45);
+}
+.z-sub .panel {
+	background: var(--panel);
+	box-shadow: 0 30px 50px -36px rgba(0, 0, 0, 0.9);
+}
+.z-amber .panel {
+	background: var(--panel);
+	border-color: var(--line);
+	box-shadow: none;
+}
+
+/* capability chips on a model plate */
+.chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 22px;
+	padding: 0 8px;
+	border: 1px solid var(--line);
+	border-radius: 2px;
+	font-family: var(--f-mono);
+	font-stretch: 87.5%;
+	font-size: 10.5px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--fg-2);
+	white-space: nowrap;
+}
+.chip.tee {
+	color: var(--proof);
+	border-color: color-mix(in srgb, var(--proof) 45%, transparent);
+}
+
+/* zone change: the strip of a door frame with its sign, between bays */
+.zonestrip {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	height: 44px;
+	padding: 0 var(--gutter);
+	background: var(--carbon);
+	color: var(--amber);
+	overflow: hidden;
+}
+.zonestrip .sign {
+	white-space: nowrap;
+}
+.zonestrip .zs-hz {
+	flex: 1;
+	height: 12px;
+	min-width: 40px;
+	background: repeating-linear-gradient(-45deg, var(--amber) 0 7px, var(--carbon) 7px 14px);
+	opacity: 0.9;
+}
+.zonestrip .zs-r {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	color: var(--steel-2);
+}
+@media (max-width: 640px) {
+	.zonestrip .zs-r {
+		display: none;
+	}
+}
+
+/* the etched die-mark: one hidden landmark per view */
+.diemark {
+	width: 22px;
+	height: 22px;
+	opacity: 0.32;
+	color: currentColor;
+	transition: opacity 0.4s var(--ease-out);
+}
+.diemark:hover {
+	opacity: 0.85;
+}
+
+/* ------------------------------------------------------------- motion -- */
+
+/* content is visible by default; motion only enhances once JS has armed it */
+html.js .rv {
+	opacity: 0;
+	transform: translateY(-14px);
+	transition:
+		opacity 0.9s var(--ease-out) var(--rd, 0ms),
+		transform 1.1s var(--ease-out) var(--rd, 0ms);
+}
+html.js .rv.in {
+	opacity: 1;
+	transform: none;
+}
+html.js .rv-wipe {
+	clip-path: inset(0 0 100% 0);
+	transition: clip-path 1.1s var(--ease-out) var(--rd, 0ms);
+}
+html.js .rv-wipe.in {
+	clip-path: inset(0 0 0 0);
+}
+@media (prefers-reduced-motion: reduce) {
+	html.js .rv,
+	html.js .rv-wipe {
+		opacity: 1;
+		transform: none;
+		clip-path: none;
+		transition: none;
+	}
+	.lamp.blink {
+		animation: none;
+	}
+	.door::before,
+	.door::after,
+	.door .d-beam {
+		transition: none;
+	}
+}
+
+/* ------------------------------------------------------------------ nav -- */
+
+nav.fabnav {
+	position: fixed;
+	inset: 0 0 auto 0;
+	z-index: 50;
+	height: var(--nav-h);
+	color: var(--ink);
+	transition:
+		background-color 0.4s var(--ease-out),
+		color 0.4s var(--ease-out),
+		box-shadow 0.4s var(--ease-out),
+		transform 0.5s var(--ease-out);
+}
+/* over the amber hero the bar is part of the ceiling; elsewhere it is a steel rail */
+nav.fabnav[data-tone="steel"] {
+	background: rgba(243, 244, 241, 0.82);
+	backdrop-filter: blur(16px) saturate(1.4);
+	-webkit-backdrop-filter: blur(16px) saturate(1.4);
+	box-shadow:
+		0 1px 0 var(--seam),
+		0 10px 30px -22px rgba(21, 18, 12, 0.4);
+}
+nav.fabnav[data-tone="sub"] {
+	background: rgba(18, 19, 16, 0.94);
+	color: var(--sub-ink);
+	box-shadow: 0 1px 0 var(--sub-seam);
+}
+nav.fabnav[data-tone="amber"] {
+	background: rgba(14, 11, 7, 0.72);
+	color: var(--bay-ink);
+	backdrop-filter: blur(16px) saturate(1.3);
+	-webkit-backdrop-filter: blur(16px) saturate(1.3);
+	box-shadow: 0 1px 0 rgba(255, 214, 150, 0.12);
+}
+nav.fabnav[data-tone="clear"] {
+	background: transparent;
+	color: var(--bay-ink);
+}
+nav.fabnav[data-tone="clear"] .cta,
+nav.fabnav[data-tone="amber"] .cta {
+	background: var(--bay-ink);
+	color: var(--bay);
+	border-color: var(--bay-ink);
+}
+nav.fabnav[data-tone="clear"] .andon,
+nav.fabnav[data-tone="amber"] .andon {
+	box-shadow: inset 0 0 0 1px rgba(255, 220, 160, 0.25);
+}
+nav.fabnav.tuck {
+	transform: translateY(-100%);
+}
+nav.fabnav .bar {
+	display: flex;
+	align-items: center;
+	gap: 28px;
+	height: 100%;
+	max-width: var(--max);
+	margin: 0 auto;
+	padding: 0 var(--gutter);
+}
+nav.fabnav .wordmark {
+	font-size: 20px;
+	line-height: 1;
+}
+nav.fabnav .links {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-left: 18px;
+}
+nav.fabnav .links a {
+	position: relative;
+	padding: 8px 10px;
+	font-stretch: 100%;
+	font-weight: 500;
+	font-size: 14.5px;
+	text-decoration: none;
+	opacity: 0.86;
+	transition: opacity 0.2s;
+}
+nav.fabnav .links a:hover,
+nav.fabnav .links a.on {
+	opacity: 1;
+}
+nav.fabnav .links a.on::after,
+nav.fabnav .links a:hover::after {
+	content: "";
+	position: absolute;
+	left: 10px;
+	right: 10px;
+	bottom: 2px;
+	height: 2px;
+	background: currentColor;
+}
+nav.fabnav .links a .ext {
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	margin-left: 3px;
+	vertical-align: 1px;
+}
+nav.fabnav .end {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-left: auto;
+}
+nav.fabnav .live {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	font-family: var(--f-mono);
+	font-stretch: 87.5%;
+	font-size: 11px;
+	white-space: nowrap;
+	opacity: 0.9;
+}
+nav.fabnav .lang {
+	font-family: var(--f-mono);
+	font-stretch: 87.5%;
+	font-size: 11px;
+	text-decoration: none;
+	padding: 6px 8px;
+	border: 1px solid currentColor;
+	border-radius: 2px;
+	opacity: 0.7;
+}
+nav.fabnav .lang:hover {
+	opacity: 1;
+}
+nav.fabnav .cta {
+	height: 36px;
+	padding: 0 14px;
+	font-size: 14px;
+	background: var(--ink);
+	color: var(--white);
+	border-color: var(--ink);
+}
+nav.fabnav[data-tone="sub"] .cta {
+	background: var(--amber);
+	color: var(--carbon);
+	border-color: var(--amber);
+}
+nav.fabnav .burger {
+	display: none;
+	position: relative;
+	width: 42px;
+	height: 42px;
+	margin-right: -8px;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+}
+nav.fabnav .burger span {
+	position: absolute;
+	left: 11px;
+	right: 11px;
+	height: 2px;
+	background: currentColor;
+	transition: transform 0.35s var(--ease-out), opacity 0.2s;
+}
+nav.fabnav .burger span:nth-child(1) {
+	top: 15px;
+}
+nav.fabnav .burger span:nth-child(2) {
+	top: 20px;
+}
+nav.fabnav .burger span:nth-child(3) {
+	top: 25px;
+}
+nav.fabnav .burger[aria-expanded="true"] span:nth-child(1) {
+	transform: translateY(5px) rotate(45deg);
+}
+nav.fabnav .burger[aria-expanded="true"] span:nth-child(2) {
+	opacity: 0;
+}
+nav.fabnav .burger[aria-expanded="true"] span:nth-child(3) {
+	transform: translateY(-5px) rotate(-45deg);
+}
+nav.fabnav .panelmenu {
+	position: fixed;
+	inset: var(--nav-h) 0 auto 0;
+	max-height: calc(100dvh - var(--nav-h));
+	overflow: auto;
+	padding: 8px var(--gutter) 28px;
+	background: var(--bay);
+	color: var(--bay-ink);
+	box-shadow: 0 30px 50px -30px rgba(21, 18, 12, 0.6);
+}
+nav.fabnav .panelmenu[hidden] {
+	display: none;
+}
+nav.fabnav .panelmenu a.row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 14px 0;
+	border-bottom: 1px solid rgba(255, 214, 150, 0.14);
+	font-stretch: 112%;
+	font-weight: 360;
+	letter-spacing: -0.03em;
+	font-size: 30px;
+	line-height: 1;
+	text-decoration: none;
+}
+nav.fabnav .panelmenu .pm-end {
+	display: flex;
+	gap: 10px;
+	margin-top: 20px;
+}
+@media (max-width: 1080px) {
+	nav.fabnav .live .lbl {
+		display: none;
+	}
+}
+@media (max-width: 940px) {
+	nav.fabnav .links,
+	nav.fabnav .end .lang,
+	nav.fabnav .end .live {
+		display: none;
+	}
+	nav.fabnav .burger {
+		display: block;
+	}
+	nav.fabnav .cta {
+		height: 36px;
+		padding: 0 12px;
+		font-size: 13.5px;
+	}
+}
+
+/* --------------------------------------------------------------- footer -- */
+
+footer.fabfoot {
+	position: relative;
+	background: var(--carbon);
+	color: var(--sub-ink);
+	padding: 72px 0 28px;
+	overflow: hidden;
+}
+footer.fabfoot .ff-grid {
+	display: grid;
+	grid-template-columns: 1.4fr repeat(3, 1fr);
+	gap: 40px;
+}
+footer.fabfoot .wordmark {
+	font-size: 26px;
+	color: var(--amber);
+}
+footer.fabfoot .ff-about {
+	margin-top: 14px;
+	max-width: 34ch;
+	color: var(--sub-ink-2);
+	font-size: 15px;
+}
+footer.fabfoot h2 {
+	margin-bottom: 14px;
+	color: var(--steel-3);
+}
+footer.fabfoot ul li + li {
+	margin-top: 8px;
+}
+footer.fabfoot ul a {
+	font-size: 15px;
+	text-decoration: none;
+	color: var(--sub-ink);
+	opacity: 0.88;
+}
+footer.fabfoot ul a:hover {
+	opacity: 1;
+	text-decoration: underline;
+}
+/* the facility plate: the building's own nameplate, set in signage caps */
+footer.fabfoot .ff-plate {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px 28px;
+	margin-top: 64px;
+	padding-top: 20px;
+	border-top: 1px solid var(--sub-seam);
+	color: var(--steel-3);
+}
+footer.fabfoot .ff-plate a {
+	text-decoration: none;
+	color: inherit;
+}
+footer.fabfoot .ff-plate a:hover {
+	color: var(--sub-ink);
+}
+footer.fabfoot .ff-plate .ff-legal {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px;
+}
+footer.fabfoot .ff-big {
+	margin-top: 56px;
+	font-stretch: 112%;
+	font-weight: 300;
+	font-size: clamp(64px, 15vw, 250px);
+	line-height: 0.8;
+	letter-spacing: -0.05em;
+	color: var(--sub-2);
+	user-select: none;
+	white-space: nowrap;
+}
+footer.fabfoot .ff-big i {
+	font-style: italic;
+}
+@media (max-width: 860px) {
+	footer.fabfoot .ff-grid {
+		grid-template-columns: 1fr 1fr;
+	}
+	footer.fabfoot .ff-brand {
+		grid-column: 1 / -1;
+	}
+}

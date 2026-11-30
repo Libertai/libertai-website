@@ -1,0 +1,79 @@
+---
+// Floating switcher shown only on the archived /v/ direction prototypes, so the
+// team can compare them with the chosen direction, which is now the homepage.
+interface Props {
+	current: "cleanroom" | "die-shot" | "standard";
+}
+const { current } = Astro.props;
+const items = [
+	{ id: "standard", label: "AI-lab standard (chosen)", href: "/" },
+	{ id: "cleanroom", label: "Cleanroom", href: "/v/cleanroom" },
+	{ id: "die-shot", label: "Die Shot", href: "/v/die-shot" },
+];
+---
+
+<nav class="vbar" aria-label="Direction prototypes">
+	<span class="vbar-k">Prototype</span>
+	{
+		items.map((i) => (
+			<a href={i.href} aria-current={i.id === current ? "page" : undefined}>
+				{i.label}
+			</a>
+		))
+	}
+</nav>
+
+<style>
+	.vbar {
+		position: fixed;
+		left: 50%;
+		bottom: 16px;
+		z-index: 9999;
+		transform: translateX(-50%);
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 5px;
+		border-radius: 999px;
+		background: rgba(20, 20, 20, 0.92);
+		box-shadow:
+			0 10px 30px rgba(0, 0, 0, 0.35),
+			inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+		font:
+			500 13px/1 system-ui,
+			-apple-system,
+			"Segoe UI",
+			sans-serif;
+		white-space: nowrap;
+	}
+	.vbar-k {
+		padding: 0 10px 0 12px;
+		color: rgba(255, 255, 255, 0.5);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		font-size: 10.5px;
+	}
+	.vbar a {
+		padding: 9px 13px;
+		border-radius: 999px;
+		color: rgba(255, 255, 255, 0.82);
+		text-decoration: none;
+	}
+	.vbar a:hover {
+		color: #fff;
+		background: rgba(255, 255, 255, 0.08);
+	}
+	.vbar a[aria-current="page"] {
+		background: #fff;
+		color: #111;
+	}
+	@media (max-width: 520px) {
+		.vbar-k {
+			display: none;
+		}
+		.vbar a {
+			padding: 8px 10px;
+			font-size: 12px;
+		}
+	}
+</style>

@@ -1,5 +1,6 @@
 ---
-import "../styles/base.css";
+import { jsonForScript } from "../lib/json.ts";
+import "../styles/fab.css";
 
 interface Props {
 	title: string;
@@ -8,8 +9,12 @@ interface Props {
 	lang?: string;
 	/** Path of the same page in the other language; enables hreflang pairs. */
 	alt?: string;
+	/** archived prototypes stay out of search results */
+	noindex?: boolean;
 }
-const { title, description, path, lang = "en", alt } = Astro.props;
+const { title, description, path, lang = "en", alt, noindex = false } = Astro.props;
+/** Preview builds (PUBLIC_PREVIEW=1) are for sharing a redesign: noindex, no analytics. */
+const PREVIEW = import.meta.env.PUBLIC_PREVIEW === "1";
 
 const BASE_URL = "https://libertai.io";
 const fullTitle = path === "/" ? "LibertAI - Private intelligence you own" : `${title} | LibertAI`;
@@ -78,19 +83,42 @@ const orgSchema = {
 		<link rel="describedby" href="/llms.txt" type="text/plain" />
 
 		<!-- Font preloading -->
-		<link rel="preload" href="/fonts/Satoshi-Medium.woff2" as="font" type="font/woff2" crossorigin />
-		<link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="/fonts/Archivo-var.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="/fonts/Doto-var.woff2" as="font" type="font/woff2" crossorigin />
+		<meta name="theme-color" content="#ffb000" />
+		<script is:inline>document.documentElement.classList.add("js");</script>
 
 		<!-- Structured data -->
-		<script type="application/ld+json" set:html={JSON.stringify(orgSchema)} is:inline />
-		<script
-			is:inline
-			defer
-			src="https://analytics-01.2n6.io/script.js"
-			data-website-id="1060ebb7-81d2-4b7a-b14d-b837e8ccc6ea"></script>
+		<script type="application/ld+json" set:html={jsonForScript(orgSchema)} is:inline />
+		{
+			!PREVIEW && (
+				<script
+					is:inline
+					defer
+					src="https://analytics-01.2n6.io/script.js"
+					data-website-id="1060ebb7-81d2-4b7a-b14d-b837e8ccc6ea"
+				/>
+			)
+		}
+		{(PREVIEW || noindex) && <meta name="robots" content="noindex, nofollow" />}
+		{
+			PREVIEW && (
+				<script is:inline>
+					// preview build: pages that are not part of the preview open on the live site
+					document.addEventListener("DOMContentLoaded", () => {
+						const keep = new Set(["/", "/fr", "/fr/", "/v/cleanroom", "/v/cleanroom/", "/v/die-shot", "/v/die-shot/"]);
+						for (const a of document.querySelectorAll("a[href^='/']")) {
+							const u = new URL(a.getAttribute("href"), location.origin);
+							if (keep.has(u.pathname) || /\.[a-z0-9]+$/i.test(u.pathname)) continue;
+							a.href = "https://libertai.io" + u.pathname + u.search + u.hash;
+						}
+					});
+				</script>
+			)
+		}
 		<slot name="head" />
 	</head>
-	<body>
+	<body class="fab">
 		<slot />
 	</body>
 </html>

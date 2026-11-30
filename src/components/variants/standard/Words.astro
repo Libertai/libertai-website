@@ -1,0 +1,14 @@
+---
+// Splits a headline into words so it can reveal word by word. The words stay
+// in the text flow with their spaces, so the heading reads normally to screen
+// readers and with JavaScript off.
+interface Props {
+	text: string;
+	/** index of the first word, to continue a stagger across lines */
+	from?: number;
+}
+const { text, from = 0 } = Astro.props;
+const words = text.split(/\s+/).filter(Boolean);
+---
+
+{words.map((w, i) => <><span class="w" style={`--i:${from + i}`}>{w}</span>{i < words.length - 1 ? " " : ""}</>)}

@@ -1,0 +1,69 @@
+---
+// The entire migration, one changed line per language. The new address types
+// itself in when the diff is first seen and again on every tab change.
+import Icon from "./Icon.astro";
+import { migrationDiffs } from "../../../lib/code.ts";
+
+interface Props {
+	/** prefix for the tab and panel ids, unique per page */
+	id: string;
+	panel: string;
+	guide?: { label: string; href: string };
+	class?: string;
+	style?: string;
+}
+const { id, panel, guide, class: cls, style } = Astro.props;
+const diffs = migrationDiffs();
+---
+
+<div class:list={["diff", "card", "spot", cls]} style={style} data-tabs>
+	<div class="code-bar">
+		<div class="tabs" role="tablist" aria-label={panel}>
+			{
+				diffs.map((d, i) => (
+					<button
+						class="tab"
+						type="button"
+						role="tab"
+						id={`${id}-t-${d.id}`}
+						aria-controls={`${id}-p-${d.id}`}
+						aria-selected={i === 0 ? "true" : "false"}
+					>
+						{d.label}
+					</button>
+				))
+			}
+		</div>
+		<span class="diff-k">{panel}</span>
+	</div>
+	{
+		diffs.map((d, i) => (
+			<div
+				class="code-pane"
+				role="tabpanel"
+				id={`${id}-p-${d.id}`}
+				aria-labelledby={`${id}-t-${d.id}`}
+				data-active={i === 0 ? "" : undefined}
+			>
+				<span class="code-file">
+					{d.file}
+					<span class="df-stat">
+						<b class="a">+1</b> <b class="d">−1</b>
+					</span>
+				</span>
+				{/* prettier-ignore */}
+				<pre tabindex="0"><code set:html={d.html} /></pre>
+			</div>
+		))
+	}
+	{
+		guide && (
+			<div class="diff-foot">
+				<a class="tlink" href={guide.href}>
+					{guide.label}
+					<Icon name="ext" />
+				</a>
+			</div>
+		)
+	}
+</div>

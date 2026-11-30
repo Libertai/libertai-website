@@ -1,0 +1,869 @@
+---
+import { jsonForScript } from "../../lib/json.ts";
+// The homepage, rendered once per language from src/i18n/home.ts.
+// Live figures are baked at build time and re-read in the browser.
+import Base from "../../layouts/Base.astro";
+import Nav from "../Nav.astro";
+import Footer from "../Footer.astro";
+import Doors from "../Doors.astro";
+import Icon from "../Icon.astro";
+import DieMark from "../DieMark.astro";
+import VariantBar from "../variants/VariantBar.astro";
+import "../../styles/home.css";
+import { loadCatalog } from "../../lib/catalog.ts";
+import { loadNetwork } from "../../lib/network.ts";
+import { loadAttestation, EXPLORER_URL, VERIFYING_URL } from "../../lib/attestation.ts";
+import { USAGE } from "../../data/usage.ts";
+import { home, joinNames } from "../../i18n/home.ts";
+
+interface Props {
+	lang: "en" | "fr";
+	/** show the direction-prototype switcher (temporary, while directions are compared) */
+	variantBar?: boolean;
+}
+const { lang, variantBar = false } = Astro.props;
+const fr = lang === "fr";
+
+const { flagship, others, tee } = await loadCatalog();
+const net = await loadNetwork();
+const att = await loadAttestation();
+
+// closed-model reference points for the comparison band (July 2026 list prices)
+const closed = [
+	{ org: "Anthropic", model: "Opus 4.8", out: 25, bench: 93 },
+	{ org: "OpenAI", model: "GPT-5.5", out: 30, bench: 94 },
+];
+const maxClosed = Math.max(...closed.map((c) => c.out));
+const priciest = closed.find((c) => c.out === maxClosed)!;
+
+/** Per-request abliteration (`-abliterated` model suffix). Flip when it ships on the API. */
+const ABLITERATED_LIVE = false;
+const ABLITERATED_MODEL = "glm-5.3-flash";
+
+// LibertAI rows of the comparison: the flagship and the two GLM comparison rows.
+// GPQA Diamond: GLM-5.3 and GLM-5.3-Flash per Artificial Analysis; DeepSeek
+// V4.1 Flash per DeepSeek's model card. Rows run cheapest first.
+const BENCH: Record<string, number> = {
+	"glm-5.3": 92,
+	"glm-5.3-flash": 91,
+	"deepseek-v4.1-flash": 90.9,
+	"deepseek-v4.1-flash-1017": 90.9,
+};
+const catalogById = new Map([flagship, ...others].map((m) => [m.id, m]));
+const ours = [...new Set(["glm-5.3-flash", "glm-5.3", flagship.id])]
+	.map((id) => catalogById.get(id))
+	.filter((m): m is NonNullable<typeof m> => !!m)
+	.sort((a, b) => a.output - b.output);
+const cheapest = ours.reduce((a, b) => (b.output < a.output ? b : a));
+const saving = Math.floor((1 - cheapest.output / maxClosed) * 100);
+const benches = ours.map((m) => BENCH[m.id]).filter((b): b is number => typeof b === "number");
+const gapNum = benches.length === ours.length ? Math.max(...closed.map((c) => c.bench)) - Math.min(...benches) : Infinity;
+const gap = gapNum <= 3.5 ? (gapNum >= 2.5 ? "about 3" : gapNum.toFixed(1)) : null;
+
+const t = home[lang]({
+	flagship: flagship.name,
+	teeList: joinNames(
+		tee.map((m) => m.name),
+		fr ? "et" : "and",
+	),
+	teeModel: tee.find((m) => m.id === att.model)?.name ?? att.model,
+	saving,
+	cheapest: cheapest.name,
+	cheapestPrice: `$${cheapest.output.toFixed(2)}`,
+	closedName: priciest.model,
+	closedPrice: `$${priciest.out.toFixed(2)}`,
+	gap,
+	ablLive: ABLITERATED_LIVE,
+});
+
+const faqSchema = {
+	"@context": "https://schema.org",
+	"@type": "FAQPage",
+	mainEntity: t.faq.items.map((f) => ({
+		"@type": "Question",
+		name: f.q,
+		acceptedAnswer: { "@type": "Answer", text: f.a },
+	})),
+};
+
+// ---- wafer bin map: every catalog model owns a scatter of dies ----------
+const models = [flagship, ...others];
+const W = 320;
+const C = W / 2;
+const R = 148;
+const DW = 17;
+const DH = 13;
+const GAP = 2.4;
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const full: { x: number; y: number }[] = [];
+const edge: { x: number; y: number }[] = [];
+for (let y = C - R; y < C + R; y += DH + GAP) {
+	for (let x = C - R; x < C + R; x += DW + GAP) {
+		const corners = [
+			[x, y],
+			[x + DW, y],
+			[x, y + DH],
+			[x + DW, y + DH],
+		].map(([a, b]) => Math.hypot(a - C, b - C));
+		if (Math.max(...corners) < R - 7) full.push({ x, y });
+		else if (Math.min(...corners) < R - 2) edge.push({ x, y });
+	}
+}
+// deterministic shuffle, then deal dies round-robin so each bin is scattered
+const order = full.map((_, i) => i).sort(() => rnd() - 0.5);
+const binOf = new Array(full.length).fill(0);
+order.forEach((dieIdx, k) => (binOf[dieIdx] = k % models.length));
+const teeBins = models.map((m, i) => (m.caps.includes("TEE") ? i : -1)).filter((i) => i >= 0);
+
+const measure = att.measurement;
+const fmtHash = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+const netJson = jsonForScript(net?.nodes ?? []);
+const path = fr ? "/fr" : "/";
+const alt = fr ? "/" : "/fr";
+const cur = "€";
+---
+
+<Base title={t.meta.title} description={t.meta.description} path={path} lang={lang} alt={alt} noindex={variantBar}>
+	<script slot="head" type="application/ld+json" set:html={jsonForScript(faqSchema)} is:inline />
+	<Nav active="home" lang={lang} alt={alt} tone="clear" />
+
+	<main>
+		<!-- ============================================== YELLOW BAY · HERO -->
+		<header class="hero z-amber" id="top" data-zone="amber">
+			<div class="hero-pin" id="heroPin">
+				<div class="hero-stage">
+					<div class="hero-poster" aria-hidden="true"></div>
+					<canvas class="corridor" id="corridor" aria-hidden="true"></canvas>
+					<div class="wrap hero-in">
+						<h1 class="display hero-h1">
+							<span class="ln"><span>{t.hero.h1[0]}</span></span>
+							<span class="ln"><span>{t.hero.h1[1]}</span></span>
+						</h1>
+						<p class="lead hero-sub rv" style="--rd:420ms" set:html={t.hero.sub} />
+
+						<aside class="counter rv" style="--rd:560ms" aria-label={t.hero.counter.title}>
+							<div class="ct-head">
+								<span class="sign">{t.hero.counter.title}</span>
+								<span class="lamp go blink"></span>
+							</div>
+							<div class="ct-read">
+								<span class="ct-num tab" data-retained>0</span>
+								<span class="ct-unit">
+									<span class="sign">{t.hero.counter.retained}</span>
+									<span class="ct-b">{fr ? "octets" : "bytes"}</span>
+								</span>
+							</div>
+							<p class="ct-what">{t.hero.counter.what}</p>
+						</aside>
+
+						<Doors lang={lang} flagship={flagship.name} class="hero-doors rv" />
+					</div>
+
+					<div class="hero-strip">
+						<div class="wrap hs-in">
+							<div class="hs-c">
+								<span class="lamp go"></span>
+								<span class="sign">{t.hero.strip.nodes}</span>
+								<span class="hs-v"><b class="tab" data-live-linked>{net?.linked ?? "…"}</b> {t.hero.strip.nodesUnit}</span>
+							</div>
+							<div class="hs-c">
+								<span class="lamp hold"></span>
+								<span class="sign">{t.hero.strip.price}</span>
+								<span class="hs-v"
+									><b class="tab" data-mid={flagship.id} data-k="out"><i>$</i>{flagship.output.toFixed(2)}</b>
+									{t.hero.strip.priceUnit}</span
+								>
+							</div>
+							<div class="hs-c">
+								<span class="lamp uv"></span>
+								<span class="sign">{t.hero.strip.measure}</span>
+								<span class="hs-v mono" data-live-measure-short>{fmtHash(measure)}</span>
+							</div>
+							<div class="hs-c hs-src">
+								<span class="sign">{t.hero.strip.source}</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<!-- ===================================== WHITE BAY · THE AIRLOCK -->
+		<section class="proof z-white" id="proof" data-zone="steel">
+			<div class="wrap proof-head">
+				<h2 class="h2 rv">{t.proof.h2}</h2>
+				<p class="lead rv" style="--rd:120ms">{t.proof.lead}</p>
+			</div>
+
+			<div class="airlock" id="airlock" data-step="0" style="--p:0">
+				<div class="al-stage">
+					<div class="wrap al-grid">
+						<ol class="al-steps">
+							{
+								t.proof.steps.map((s, i) => (
+									<li class="al-step" data-i={i}>
+										<span class="al-k sign">
+											<span class="al-shape" aria-hidden="true" />
+											{s.k}
+										</span>
+										<h3 class="h3">{s.t}</h3>
+										<p>{s.d}</p>
+									</li>
+								))
+							}
+						</ol>
+
+						<figure class="al-fig">
+							<svg class="al-svg" viewBox="0 0 1000 540" role="img" aria-label={t.proof.steps.map((s) => s.t).join(" ")}>
+								<defs>
+									<pattern id="perf" width="10" height="10" patternUnits="userSpaceOnUse"
+										><circle cx="5" cy="5" r="1.4" fill="currentColor"></circle></pattern
+									>
+									<clipPath id="clipO"><rect x="236" y="196" width="28" height="272"></rect></clipPath>
+									<clipPath id="clipI"><rect x="606" y="196" width="28" height="272"></rect></clipPath>
+									<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"
+										><line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.2"></line></pattern
+									>
+								</defs>
+								<!-- ceiling filters and raised floor -->
+								<g class="al-ceil">
+									<rect x="250" y="40" width="740" height="30" fill="url(#perf)" opacity="0.35"></rect>
+									<path d="M250 40h740M250 70h740M435 40v30M620 40v30M805 40v30"></path>
+								</g>
+								<g class="al-floor">
+									<path d="M10 470h980"></path>
+									<rect x="250" y="474" width="740" height="22" fill="url(#perf)" opacity="0.28"></rect>
+									<path d="M250 496h740"></path>
+								</g>
+								<!-- walls -->
+								<path class="al-wall" d="M250 70v130M250 470v-8M620 70v130M620 470v-8M990 70v400"></path>
+
+								<!-- client -->
+								<g class="al-client">
+									<rect x="30" y="300" width="150" height="104" rx="3"></rect>
+									<path d="M46 324h70M46 342h100M46 360h56"></path>
+									<path class="al-cur" d="M108 360h12"></path>
+									<rect x="70" y="404" width="70" height="10"></rect>
+									<text x="105" y="286" class="al-lbl" text-anchor="middle">{t.proof.labels.client}</text>
+								</g>
+
+								<!-- chamber -->
+								<text x="435" y="100" class="al-lbl" text-anchor="middle">{t.proof.labels.chamber}</text>
+								<g class="al-shower" aria-hidden="true">
+									{Array.from({ length: 12 }, (_, i) => <line x1={275 + i * 29} y1="76" x2={275 + i * 29} y2="120" />)}
+								</g>
+
+								<!-- attestation report card -->
+								<g class="al-report">
+									<rect x="296" y="142" width="280" height="150" rx="3"></rect>
+									<text x="314" y="172" class="al-rt">{t.proof.labels.report}</text>
+									<text x="314" y="192" class="al-rs">{t.proof.labels.reportSig}</text>
+									<path d="M314 206h244"></path>
+									<text x="314" y="230" class="al-rm">launch {measure.slice(0, 16)}</text>
+									<text x="314" y="249" class="al-rm">{measure.slice(16, 32)}…</text>
+									<text x="314" y="276" class="al-rm al-rs">{att.vcpu} · {att.gpuArch}/{att.gpuMode}</text>
+									<g class="al-sealmark" transform="translate(540 175)">
+										<circle r="17"></circle>
+										<path d="M-7 1l5 5 9-10"></path>
+									</g>
+								</g>
+
+								<!-- enclave -->
+								<g class="al-enclave">
+									<rect class="al-vm" x="664" y="150" width="296" height="312" rx="4"></rect>
+									<text x="684" y="178" class="al-lbl">{t.proof.labels.enclave} · {att.vcpu}</text>
+									<rect class="al-gpu" x="700" y="320" width="224" height="104" rx="3"></rect>
+									<rect class="al-gpu-h" x="700" y="320" width="224" height="104" rx="3" fill="url(#hatch)"></rect>
+									<text x="812" y="362" class="al-lbl al-gpu-t" text-anchor="middle">{t.proof.labels.gpu}</text>
+									<path class="al-fins" d="M716 336v-14M736 336v-14M756 336v-14M776 336v-14M796 336v-14M816 336v-14M836 336v-14M856 336v-14M876 336v-14M896 336v-14"
+									></path>
+								</g>
+
+								<!-- doors: leaves slide up into the header -->
+								<g class="al-door al-door-o">
+									<rect class="al-frame" x="238" y="196" width="24" height="270"></rect>
+									<g clip-path="url(#clipO)"><rect class="al-leaf" x="243" y="200" width="14" height="262"></rect></g>
+									<circle class="al-ilamp" cx="250" cy="180" r="6"></circle>
+									<text x="250" y="520" class="al-lbl" text-anchor="middle">{t.proof.labels.outer}</text>
+								</g>
+								<g class="al-door al-door-i">
+									<rect class="al-frame" x="608" y="196" width="24" height="270"></rect>
+									<g clip-path="url(#clipI)"><rect class="al-leaf" x="613" y="200" width="14" height="262"></rect></g>
+									<circle class="al-ilamp" cx="620" cy="180" r="6"></circle>
+									<text x="620" y="520" class="al-lbl" text-anchor="middle">{t.proof.labels.inner}</text>
+								</g>
+
+								<!-- the request -->
+								<g class="al-pkt" id="alPkt" transform="translate(110 418)">
+									<rect x="-38" y="-14" width="76" height="28" rx="2"></rect>
+									<text class="al-pkt-t al-pkt-q" x="0" y="5" text-anchor="middle">{t.proof.labels.prompt}</text>
+									<text class="al-pkt-t al-pkt-a" x="0" y="5" text-anchor="middle">{t.proof.labels.answer}</text>
+								</g>
+
+								<!-- purge stamp -->
+								<g class="al-purged">
+									<rect x="318" y="392" width="234" height="40" rx="2"></rect>
+									<text x="435" y="418" text-anchor="middle">{t.proof.labels.purged}</text>
+								</g>
+							</svg>
+
+							<div class="al-readout" aria-live="polite">
+								<div class="ro-row">
+									<span class="sign">{t.proof.labels.fromReport}</span>
+									<span class="ro-hash mono" data-hash-a data-hash={measure}>{measure.slice(0, 24)}…</span>
+								</div>
+								<div class="ro-row">
+									<span class="sign">{t.proof.labels.fromAleph}</span>
+									<span class="ro-hash mono" data-hash-b data-hash={measure}>{measure.slice(0, 24)}…</span>
+								</div>
+								<div class="ro-state">
+									<span class="ro-shape" aria-hidden="true"></span>
+									<span class="sign ro-word" data-word-pending={t.proof.labels.pending} data-word-match={t.proof.labels.match}
+										>{t.proof.labels.match}</span
+									>
+									<span class="mono ro-count"><b data-hash-count>96</b>/96</span>
+								</div>
+							</div>
+							<figcaption class="al-illus sign">{t.proof.labels.illus}</figcaption>
+						</figure>
+					</div>
+				</div>
+			</div>
+
+			<div class="wrap proof-foot">
+				<p>{t.proof.foot}</p>
+				<div class="pf-links">
+					<a class="arrowlink" href={VERIFYING_URL} target="_blank" rel="noopener">{t.proof.verify}<Icon name="ext" /></a>
+					<a class="arrowlink" href={EXPLORER_URL} target="_blank" rel="noopener">{t.proof.explorer}<Icon name="ext" /></a>
+					<a class="arrowlink" href="https://docs.libertai.io/concepts/trust-model.html" target="_blank" rel="noopener"
+						>{t.proof.trust}<Icon name="ext" /></a
+					>
+				</div>
+			</div>
+
+			<div class="wrap protocol">
+				<DieMark class="pr-mark" />
+				<h2 class="h2 rv">{t.protocol.h2}</h2>
+				<div class="pr-cols">
+					<div class="pr-col rv" style="--rd:80ms">
+						<h3 class="sign pr-title"><span class="lamp go"></span>{t.protocol.doTitle}</h3>
+						<ul>
+							{
+								t.protocol.do.map((x) => (
+									<li>
+										<Icon name="check" class="pr-ic" />
+										<div>
+											<h4>{x.t}</h4>
+											<p>{x.d}</p>
+										</div>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+					<div class="pr-col pr-dont rv" style="--rd:200ms">
+						<h3 class="sign pr-title"><span class="lamp fail"></span>{t.protocol.dontTitle}</h3>
+						<ul>
+							{
+								t.protocol.dont.map((x) => (
+									<li>
+										<Icon name="cross" class="pr-ic" />
+										<div>
+											<h4>{x.t}</h4>
+											<p>{x.d}</p>
+										</div>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================ WHITE BAY · MODELS -->
+		<section class="models z-white" id="models" data-zone="steel">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.models.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.models.lead}</p>
+				</div>
+
+				<div class="md-grid">
+					<article class="plate panel rv" data-flagship={flagship.id} data-bin-hover="0">
+						<div class="pl-top">
+							<span class="sign pl-flag">{t.models.flagship}</span>
+							<span class="pl-on sign"><span class="lamp go"></span>{t.models.online}</span>
+						</div>
+						<h3 class="pl-name">{flagship.name}</h3>
+						<div class="pl-caps">{flagship.caps.map((c) => <span class:list={["chip", { tee: c === "TEE" }]}>{c}</span>)}</div>
+						<dl class="pl-specs">
+							<div>
+								<dt class="sign">{t.models.input}</dt>
+								<dd><span class="pl-num tab" data-mid={flagship.id} data-k="in"><i>$</i>{flagship.input.toFixed(2)}</span></dd>
+								<dd class="pl-u">{t.models.perM}</dd>
+							</div>
+							<div>
+								<dt class="sign">{t.models.output}</dt>
+								<dd><span class="pl-num tab" data-mid={flagship.id} data-k="out"><i>$</i>{flagship.output.toFixed(2)}</span></dd>
+								<dd class="pl-u">{t.models.perM}</dd>
+							</div>
+							<div>
+								<dt class="sign">{t.models.context}</dt>
+								<dd><span class="pl-num tab">{flagship.context}</span></dd>
+							</div>
+							<div>
+								<dt class="sign">{t.models.speed}</dt>
+								<dd><span class="pl-num tab">~120</span></dd>
+							</div>
+						</dl>
+						<div class="pl-cta">
+							<a class="btn" href="https://console.libertai.io/api-keys" target="_blank" rel="noopener"
+								><Icon name="key" />{t.models.cta}</a
+							>
+							<a class="arrowlink" href="https://docs.libertai.io" target="_blank" rel="noopener">{t.models.docs}<Icon name="ext" /></a>
+						</div>
+					</article>
+
+					<div class="bins rv" style="--rd:160ms">
+						<figure class="wafer-fig">
+							<svg class="wafer" id="wafer" viewBox={`0 0 ${W} ${W}`} role="img" aria-label={t.models.binTitle}>
+								<circle class="wf-disc" cx={C} cy={C} r={R}></circle>
+								<path class="wf-notch" d={`M${C - 6} ${C + R - 1} a6 6 0 0 0 12 0`}></path>
+								{edge.map((d) => <rect class="wf-edge" x={d.x.toFixed(1)} y={d.y.toFixed(1)} width={DW} height={DH} />)}
+								{
+									full.map((d, i) => (
+										<rect
+											class:list={["wf-die", { tee: teeBins.includes(binOf[i]), flag: binOf[i] === 0 }]}
+											x={d.x.toFixed(1)}
+											y={d.y.toFixed(1)}
+											width={DW}
+											height={DH}
+											data-b={binOf[i]}
+										/>
+									))
+								}
+								<g class="wf-probe" id="wfProbe" transform={`translate(${C} ${C})`}>
+									<path d="M-14 0h-6M14 0h6M0 -12v-6M0 12v6"></path>
+									<rect x={-DW / 2 - 2} y={-DH / 2 - 2} width={DW + 4} height={DH + 4}></rect>
+								</g>
+							</svg>
+							<figcaption>
+								<span class="sign">{t.models.binTitle}</span>
+								<span>{t.models.binHint}</span>
+							</figcaption>
+						</figure>
+
+						<div class="legend" role="list">
+							<div class="lg-head sign" aria-hidden="true">
+								<span>{others.length} {t.models.more}</span><span>{t.models.price}</span>
+							</div>
+							{
+								others.map((m) => (
+									<div class="lg-row" role="listitem" tabindex="0" data-price-row={m.id} data-bin-hover={models.indexOf(m)}>
+										<span class:list={["lg-sw", { tee: m.caps.includes("TEE") }]} aria-hidden="true" />
+										<span class="lg-nm">{m.name}</span>
+										<span class="lg-caps">
+											{m.caps.map((c) => (
+												<span class:list={["chip", { tee: c === "TEE" }]}>{c}</span>
+											))}
+											{m.id === ABLITERATED_MODEL && (
+												<span class:list={["chip", "abl", { soon: !ABLITERATED_LIVE }]}>{t.models.abl.chip}</span>
+											)}
+										</span>
+										<span class="lg-pr mono tab" data-mid={m.id} data-k="pair">
+											{m.pair}
+										</span>
+									</div>
+								))
+							}
+						</div>
+					</div>
+				</div>
+				<aside class="abl rv">
+					<div class="abl-head">
+						<h3 class="h3">{t.models.abl.title}</h3>
+						{
+							!ABLITERATED_LIVE && (
+								<span class="abl-pill sign">
+									<span class="lamp hold" />
+									{t.models.abl.soon}
+								</span>
+							)
+						}
+					</div>
+					<p>{t.models.abl.body}</p>
+					<code class="mono">model="{ABLITERATED_MODEL}-abliterated"</code>
+				</aside>
+			</div>
+		</section>
+
+		<!-- ======================================= YELLOW BAND · THE PRICE -->
+		<section class="compare z-amber" id="compare" data-zone="amber">
+			<div class="wrap">
+				<div class="cp-head">
+					<h2 class="h2 rv">{t.compare.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.compare.lead}</p>
+				</div>
+				<div class="cp-rows" id="cpRows" style={`--max:${maxClosed}`}>
+					{
+						ours.map((m) => (
+							<div class="cp-row us" style={`--v:${m.output}`} data-cp-mid={m.id}>
+								<div class="cp-who">
+									<span class="cp-org">{m.name}</span>
+									<span class="cp-model mono">LibertAI</span>
+								</div>
+								<div class="cp-track">
+									<span class="cp-bar" />
+								</div>
+								<div class="cp-price">
+									<span data-mid={m.id} data-k="out">
+										<i>$</i>
+										{m.output.toFixed(2)}
+									</span>
+								</div>
+								<div class="cp-bench">
+									<span class="sign">{t.compare.bench}</span>
+									{BENCH[m.id] !== undefined ? <b class="tab">{Math.round(BENCH[m.id])}</b> : <b class="cp-na">{t.compare.na}</b>}
+								</div>
+							</div>
+						))
+					}
+					{
+						closed.map((c) => (
+							<div class="cp-row closed" style={`--v:${c.out}`}>
+								<div class="cp-who">
+									<span class="cp-org">{c.model}</span>
+									<span class="cp-model mono">{c.org}</span>
+								</div>
+								<div class="cp-track">
+									<span class="cp-bar" />
+								</div>
+								<div class="cp-price">
+									<span>
+										<i>$</i>
+										{c.out.toFixed(2)}
+									</span>
+								</div>
+								<div class="cp-bench">
+									<span class="sign">{t.compare.bench}</span>
+									<b class="tab">{c.bench}</b>
+								</div>
+							</div>
+						))
+					}
+				</div>
+				<p class="cp-note">{t.compare.note}</p>
+				<DieMark class="cp-mark" />
+			</div>
+		</section>
+
+		<!-- =========================================== WHITE BAY · PLANS -->
+		<section class="plans z-white" id="pricing" data-zone="steel">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.plans.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.plans.lead}</p>
+				</div>
+				<div class="tiers">
+					{
+						t.plans.tiers.map((tier, i) => (
+							<article class:list={["tier", "rv", { hi: tier.hi }]} style={`--rd:${i * 90}ms`}>
+								<header>
+									<h3 class="tr-n">{tier.n}</h3>
+									<p class="tr-d">{tier.d}</p>
+								</header>
+								<p class="tr-p">
+									<span class="cur">{cur}</span>
+									<span class="tr-v">{tier.p}</span>
+									{tier.p !== "0" && <span class="tr-mo">{t.plans.mo}</span>}
+								</p>
+								<a
+									class:list={["btn", { ghost: !tier.hi && tier.p === "0", amber: tier.hi }]}
+									href={tier.href}
+									target="_blank"
+									rel="noopener"
+								>
+									{tier.cta}
+									<Icon name="arrow" />
+								</a>
+								<p class="tr-carry sign">{tier.carry}</p>
+								<ul>
+									{tier.items.map((it) => (
+										<li>
+											<Icon name="check" />
+											{it}
+										</li>
+									))}
+								</ul>
+							</article>
+						))
+					}
+				</div>
+				<p class="tr-note">
+					<span class="vatnote" data-vat-in={t.plans.vat} data-vat-out={t.plans.vatOut}>{t.plans.vat}</span>
+					{t.plans.note}
+				</p>
+			</div>
+		</section>
+
+		<!-- =========================================== WHITE BAY · STACK -->
+		<section class="stack z-white" id="stack" data-zone="steel">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.stack.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.stack.lead}</p>
+				</div>
+				<div class="tools">
+					{
+						t.stack.tools.map((tool, i) => (
+							<a
+								class:list={["tool", "rv", `tool-${tool.k}`]}
+								style={`--rd:${i * 90}ms`}
+								href={tool.href}
+								{...(tool.ext ? { target: "_blank", rel: "noopener" } : {})}
+							>
+								<div class="tl-screen" aria-hidden="true">
+									{tool.k === "chat" && (
+										<div class="dm-chat">
+											<span class="b u">{t.stack.demo.q}</span>
+											<span class="b a">{t.stack.demo.a}</span>
+										</div>
+									)}
+									{tool.k === "agents" && (
+										<div class="dm-agents">
+											{t.stack.demo.tasks.map((task, j) => (
+												<div class="ln" style={`--j:${j}`}>
+													<span>{task}</span>
+													<span class="st">
+														<span class="r">[{t.stack.demo.running}]</span>
+														<span class="d">[{t.stack.demo.done}]</span>
+													</span>
+												</div>
+											))}
+											<div class="th">
+												<span class="lamp uv blink" />
+												{t.stack.demo.thought}
+											</div>
+										</div>
+									)}
+									{tool.k === "code" && (
+										<pre class="dm-code">
+											{t.stack.demo.term.map((l, j) => (
+												<span style={`--j:${j}`}>{l}</span>
+											))}
+											<span class="cur">▌</span>
+										</pre>
+									)}
+									{tool.k === "search" && (
+										<div class="dm-search">
+											<div class="q">
+												<Icon name="search" />
+												<span>{t.stack.demo.searchQ}</span>
+											</div>
+											<div class="res">
+												<i />
+												<i />
+												<i />
+											</div>
+											<div class="px mono">{t.stack.demo.searchPx}</div>
+										</div>
+									)}
+								</div>
+								<div class="tl-body">
+									<div class="tl-top">
+										<Icon name={tool.k === "code" ? "terminal" : tool.k === "agents" ? "agents" : tool.k === "search" ? "search" : "chat"} class="tl-ic" />
+										<h3 class="tl-n">{tool.n}</h3>
+										<span class="andon tl-andon" data-state="live" aria-hidden="true">
+											<i />
+											<i />
+											<i />
+										</span>
+									</div>
+									<p>{tool.d}</p>
+									<span class="tl-go sign">
+										{t.stack.open}
+										<Icon name={tool.ext ? "ext" : "arrow"} />
+									</span>
+								</div>
+							</a>
+						))
+					}
+				</div>
+				<a class="svc rv" href={fr ? "/fr/services" : "/services"}>
+					<Icon name="building" class="svc-ic" />
+					<div>
+						<h3 class="h3">{t.stack.svcTitle}</h3>
+						<p>{t.stack.svcBody}</p>
+					</div>
+					<span class="btn amber">{t.stack.svcCta}<Icon name="arrow" /></span>
+				</a>
+			</div>
+		</section>
+
+		<!-- ============================================ SUB-FAB · MIGRATION -->
+		<section class="migrate z-sub" data-zone="sub">
+			<div class="wrap mg-grid">
+				<div>
+					<h2 class="h2 rv">{t.migrate.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.migrate.lead}</p>
+					<ol class="mg-steps">
+						{
+							t.migrate.steps.map((s, i) => (
+								<li class="rv" style={`--rd:${160 + i * 80}ms`}>
+									<span class="mg-n dot">{i + 1}</span>
+									<div>
+										<h3>{s.t}</h3>
+										<p>{s.d}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+				<div class="diff panel rv" style="--rd:200ms" id="diff">
+					<header>
+						<span class="sign">{t.migrate.panel}</span>
+						<span class="mono df-file">client.py</span>
+					</header>
+					<pre class="mono"><span class="ctx">import os</span>
+<span class="ctx">from openai import OpenAI</span>
+<span class="ctx"> </span>
+<span class="ctx">client = OpenAI(</span>
+<span class="del">-    base_url="https://api.openai.com/v1",</span>
+<span class="add">+    base_url="<span class="typed" data-type="https://api.libertai.io/v1">https://api.libertai.io/v1</span>",</span>
+<span class="ctx">     api_key=os.environ["LIBERTAI_API_KEY"],</span>
+<span class="ctx">)</span></pre>
+					<footer>
+						<a class="arrowlink" href="https://docs.libertai.io/apis/" target="_blank" rel="noopener">{t.migrate.guide}<Icon name="ext" /></a>
+						<span class="mono df-stat"><b class="add">+1</b> <b class="del">−1</b></span>
+					</footer>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== SUB-FAB · NETWORK -->
+		<section class="network z-sub" id="network" data-zone="sub">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.network.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.network.lead}</p>
+				</div>
+				<div class="nw-read">
+					<div class="nw-c">
+						<span class="sign">{t.network.total}</span>
+						<span class="dot nw-v tab" data-net-total>{net?.total ?? "…"}</span>
+					</div>
+					<div class="nw-c">
+						<span class="sign"><span class="lamp hold"></span>{t.network.linked}</span>
+						<span class="dot nw-v tab" data-net-linked>{net?.linked ?? "…"}</span>
+					</div>
+					<div class="nw-c">
+						<span class="sign"><span class="lamp off"></span>{t.network.waiting}</span>
+						<span class="dot nw-v tab" data-net-waiting>{net ? net.total - net.linked : "…"}</span>
+					</div>
+					{
+						USAGE.map((u) => (
+							<div class="nw-c">
+								<span class="sign">{u.label[lang]}</span>
+								<span class="dot nw-v tab">{u.value}</span>
+							</div>
+						))
+					}
+				</div>
+				<figure class="floor">
+					<canvas id="floor" aria-label={t.network.source}></canvas>
+					<div class="fl-tip" id="flTip" hidden><b></b><span></span></div>
+					<figcaption>
+						<span class="fl-legend">
+							<span><span class="lamp hold"></span>{t.network.legendLinked}</span>
+							<span><span class="lamp off"></span>{t.network.legendWaiting}</span>
+						</span>
+						<span class="fl-src">{t.network.hint} {t.network.source}</span>
+					</figcaption>
+				</figure>
+				<script type="application/json" id="floorData" set:html={netJson} is:inline />
+				<DieMark class="nw-mark" />
+			</div>
+		</section>
+
+		<!-- ======================================== YELLOW BAY · CREDITS -->
+		<section class="credits z-white" id="credits" data-zone="steel">
+			<div class="wrap cr-grid">
+				<div>
+					<h2 class="h2 rv">{t.credits.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">
+						{t.credits.lead}
+						{t.credits.larger} <a href={fr ? "/fr/services" : "/services"}>{t.credits.larger2}</a>.
+					</p>
+					<div class="cr-cta rv" style="--rd:200ms">
+						<a class="btn" href="https://t.me/libertai" target="_blank" rel="noopener">{t.credits.cta}<Icon name="ext" /></a>
+						<span class="sign">{t.credits.reply}</span>
+					</div>
+				</div>
+				<div class="label rv" style="--rd:160ms">
+					<div class="lb-hz" aria-hidden="true"></div>
+					<div class="lb-head">
+						<span class="sign">{t.credits.labelTitle}</span>
+						<span class="mono">t.me/libertai</span>
+					</div>
+					<dl>
+						{
+							t.credits.terms.map(([k, v]) => (
+								<div>
+									<dt class="sign">{k}</dt>
+									<dd>{v}</dd>
+								</div>
+							))
+						}
+					</dl>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== WHITE BAY · FAQ -->
+		<section class="faq z-white" id="faq" data-zone="steel">
+			<div class="wrap fq-grid">
+				<div class="fq-side">
+					<h2 class="h2 rv">{t.faq.h2}</h2>
+					<DieMark class="fq-mark" />
+				</div>
+				<div class="fq-list">
+					{
+						t.faq.items.map((f) => (
+							<details class="fq">
+								<summary>
+									<span>{f.q}</span>
+									<Icon name="plus" class="fq-ic" />
+								</summary>
+								<p>{f.a}</p>
+							</details>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================== YELLOW BAY · EXIT -->
+		<section class="final z-amber" data-zone="amber">
+			<div class="hero-poster" aria-hidden="true"></div>
+			<canvas class="corridor corridor-final" id="corridor2" aria-hidden="true"></canvas>
+			<div class="wrap fn-in">
+				<h2 class="display fn-h">
+					<span class="ln"><span>{t.final.h2[0]}</span></span>
+					<span class="ln"><span>{t.final.h2[1]}</span></span>
+				</h2>
+				<Doors lang={lang} flagship={flagship.name} class="rv" />
+				<p class="fn-note sign">{t.final.note}</p>
+			</div>
+		</section>
+	</main>
+
+	<Footer lang={lang} />
+	{variantBar && <VariantBar current="cleanroom" />}
+
+	<script>
+		import "../../scripts/home.ts";
+	</script>
+</Base>

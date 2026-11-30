@@ -1,0 +1,434 @@
+/* =============================================================================
+   The standard world's inner pages: what /api, /search, /services, /claim and
+   the 404 share on top of standard.css. A split hero with a live instrument in
+   place of an illustration, split sections, hairline row lists, and one way
+   to end a page.
+   ========================================================================== */
+
+.svc-section {
+	scroll-margin-top: 88px;
+}
+
+/* ---- the hero: copy on the left, the product working on the right ---------- */
+.hero.sub-hero {
+	min-height: 0;
+	padding: clamp(120px, 13vw, 168px) 0 clamp(64px, 7vw, 104px);
+}
+.sub-hero .hero-grid {
+	-webkit-mask-image: radial-gradient(ellipse 55% 75% at 78% 42%, #000 0%, transparent 72%);
+	mask-image: radial-gradient(ellipse 55% 75% at 78% 42%, #000 0%, transparent 72%);
+}
+.sub-hero .hero-glow {
+	background:
+		radial-gradient(30% 42% at 76% 48%, rgba(124, 92, 255, 0.17), transparent 70%),
+		radial-gradient(18% 24% at 86% 70%, rgba(255, 122, 217, 0.07), transparent 70%);
+}
+.hero-split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 548px);
+	gap: clamp(40px, 6vw, 88px);
+	align-items: center;
+}
+.hero-split .hero-h1 {
+	font-size: clamp(40px, 4.2vw, 58px);
+}
+.hero-split .hero-sub {
+	max-width: 540px;
+}
+.hero-copy > * {
+	animation: hero-in 0.9s var(--expo) both;
+}
+.hero-copy > :nth-child(2) {
+	animation-delay: 0.06s;
+}
+.hero-copy > :nth-child(3) {
+	animation-delay: 0.12s;
+}
+.hero-copy > :nth-child(n + 4) {
+	animation-delay: 0.18s;
+}
+.hero-split > .inst-wrap {
+	animation: hero-in 1.1s var(--expo) 0.22s both;
+}
+@keyframes hero-in {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+		filter: blur(6px);
+	}
+}
+
+.hero-points {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 22px;
+	margin: var(--s6) 0 0;
+	padding: 0;
+	list-style: none;
+}
+.hero-points li {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13.5px;
+	color: var(--fg-3);
+}
+.hero-points svg {
+	width: 15px;
+	height: 15px;
+	color: var(--live);
+}
+
+/* ---- the instrument: a product surface, drawn in HTML, alive on screen ---- */
+.inst-wrap {
+	position: relative;
+	min-width: 0;
+}
+.inst-wrap::before {
+	content: "";
+	position: absolute;
+	inset: 8% -6% 4%;
+	z-index: -1;
+	background: radial-gradient(50% 50% at 50% 45%, rgba(124, 92, 255, 0.3), rgba(255, 122, 217, 0.06) 50%, transparent 74%);
+	filter: blur(36px);
+	pointer-events: none;
+}
+.inst {
+	position: relative;
+	border-radius: 16px;
+	border: 1px solid var(--line-2);
+	background: linear-gradient(180deg, #111115, #0c0c0f);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.6),
+		inset 0 1px 0 rgba(255, 255, 255, 0.05),
+		0 40px 90px -36px rgba(0, 0, 0, 0.95),
+		0 24px 70px -44px rgba(124, 92, 255, 0.7);
+	overflow: hidden;
+}
+/* light along the top hairline */
+.inst::before {
+	content: "";
+	position: absolute;
+	top: -1px;
+	left: 12%;
+	right: 12%;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, rgba(185, 168, 255, 0.85), rgba(255, 122, 217, 0.6), transparent);
+	pointer-events: none;
+}
+.inst-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 48px;
+	padding: 8px 12px 8px 16px;
+	border-bottom: 1px solid var(--line);
+	background: rgba(255, 255, 255, 0.018);
+}
+.inst-title {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+	font-size: 13.5px;
+	font-weight: 550;
+	color: var(--fg);
+	white-space: nowrap;
+}
+.inst-title svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--violet-soft);
+}
+/* a state is a word and a shape: a steady dot when settled, a pulse while working */
+.inst-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 26px;
+	padding: 0 10px;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	background: rgba(255, 255, 255, 0.03);
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--fg-2);
+	white-space: nowrap;
+}
+.inst-state .st-dot {
+	width: 6px;
+	height: 6px;
+}
+.inst-state[data-state="wait"] .st-dot {
+	background: var(--violet-soft);
+	box-shadow: 0 0 10px rgba(185, 168, 255, 0.8);
+	animation: inst-pulse 0.9s ease-in-out infinite alternate;
+}
+.inst-state[data-state="wait"] .st-dot::after {
+	display: none;
+}
+@keyframes inst-pulse {
+	to {
+		opacity: 0.35;
+	}
+}
+.inst-body {
+	padding: 16px;
+}
+.inst-foot {
+	display: grid;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	border-top: 1px solid var(--line);
+	background: rgba(255, 255, 255, 0.012);
+}
+.ro {
+	display: grid;
+	gap: 4px;
+	padding: 12px 16px 14px;
+	min-width: 0;
+}
+.ro + .ro {
+	border-left: 1px solid var(--line);
+}
+.ro-k {
+	font-size: 12px;
+	color: var(--fg-3);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ro-v {
+	font-size: 17px;
+	font-weight: 560;
+	letter-spacing: -0.02em;
+	color: var(--fg);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.ro-v small {
+	margin-left: 3px;
+	font-size: 12px;
+	font-weight: 450;
+	letter-spacing: 0;
+	color: var(--fg-3);
+}
+.inst-cap {
+	margin: 14px 2px 0;
+	font-size: 12.5px;
+	line-height: 1.5;
+	color: var(--fg-4);
+}
+.inst-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.05);
+	box-shadow: inset 0 0 0 1px var(--line-2);
+	font: 500 12.5px/1 var(--sans);
+	color: var(--fg-2);
+	cursor: pointer;
+	transition:
+		color 0.2s,
+		background 0.2s,
+		box-shadow 0.2s,
+		opacity 0.2s;
+}
+.inst-btn:hover:not(:disabled) {
+	color: var(--fg);
+	background: rgba(255, 255, 255, 0.09);
+	box-shadow: inset 0 0 0 1px var(--line-3);
+}
+.inst-btn:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.inst-btn svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* ---- split sections: the argument on one side, the evidence on the other ---- */
+.split {
+	display: grid;
+	grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+	gap: clamp(40px, 6vw, 96px);
+	align-items: start;
+}
+.split > * {
+	min-width: 0;
+}
+.split .sec-head {
+	margin-bottom: var(--s6);
+}
+/* headings share their row with evidence, so they step down a size */
+.split .h2 {
+	max-width: 15ch;
+	font-size: clamp(34px, 3.7vw, 50px);
+}
+.split-sticky {
+	position: sticky;
+	top: 104px;
+}
+
+/* ---- rows: a hairline list, for points that read better than a card grid ---- */
+.rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--line);
+}
+.rows > li {
+	display: grid;
+	grid-template-columns: 38px minmax(0, 1fr);
+	gap: 18px;
+	padding: 22px 0 24px;
+	border-bottom: 1px solid var(--line);
+}
+.row-ic {
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 11px;
+	border: 1px solid var(--line-2);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+	color: var(--violet-soft);
+}
+.row-ic svg {
+	width: 18px;
+	height: 18px;
+}
+.rows h3 {
+	margin: 7px 0 6px;
+	font-size: 17px;
+	font-weight: 560;
+	line-height: 1.3;
+	letter-spacing: -0.015em;
+	color: var(--fg);
+}
+.rows p {
+	margin: 0;
+	max-width: 62ch;
+	font-size: 15px;
+	line-height: 1.6;
+	color: var(--fg-3);
+}
+.rows .go-link {
+	margin-top: 10px;
+}
+
+/* ---- links and the way out ------------------------------------------------ */
+.go-link,
+.api-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 14px;
+	font-size: 14px;
+	font-weight: 550;
+	color: var(--violet-soft);
+	text-decoration: none;
+	transition: color 0.2s;
+}
+.go-link:hover,
+.api-link:hover {
+	color: var(--fg);
+}
+.go-link svg,
+.api-link svg {
+	width: 14px;
+	height: 14px;
+	transition: transform 0.25s var(--ease);
+}
+.go-link:hover svg,
+.api-link:hover svg {
+	transform: translateX(2px);
+}
+
+.final-lead {
+	max-width: 600px;
+	margin: 22px auto 0;
+	font-size: clamp(16px, 1.3vw, 18px);
+	line-height: 1.6;
+	color: var(--fg-3);
+	text-wrap: pretty;
+}
+.final-cta {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 12px;
+	margin-top: 36px;
+}
+
+/* code never pushes a page sideways: it scrolls inside its own card */
+main pre {
+	max-width: 100%;
+}
+
+@media (max-width: 1024px) {
+	.hero-split {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.hero-split > .inst-wrap {
+		max-width: 640px;
+	}
+	.inst-wrap::before {
+		inset: 8% 0 4%;
+	}
+	.split {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.split-sticky {
+		position: relative;
+		top: auto;
+	}
+}
+
+@media (max-width: 640px) {
+	.hero.sub-hero {
+		padding-top: 104px;
+	}
+	.inst-foot {
+		grid-auto-flow: row;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.ro + .ro {
+		border-left: 0;
+	}
+	.ro:nth-child(even) {
+		border-left: 1px solid var(--line);
+	}
+	.ro:nth-child(n + 3) {
+		border-top: 1px solid var(--line);
+	}
+	/* three short readouts still fit on one row */
+	.inst-foot:has(> .ro:nth-child(3):last-child) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.inst-foot:has(> .ro:nth-child(3):last-child) > .ro {
+		padding-inline: 12px;
+		border-top: 0;
+	}
+	.inst-foot:has(> .ro:nth-child(3):last-child) > .ro + .ro {
+		border-left: 1px solid var(--line);
+	}
+	.final-cta .btn {
+		flex: 1 1 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.hero-copy > *,
+	.hero-split > .inst-wrap {
+		animation: none;
+	}
+}

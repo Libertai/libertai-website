@@ -1,0 +1,716 @@
+---
+import { jsonForScript } from "../../../lib/json.ts";
+// The homepage, in the "AI-lab standard" direction the team chose: the category
+// convention played straight, product first, motion only where it explains.
+// Both languages render this one structure from src/i18n/home.ts.
+import Shell from "./Shell.astro";
+import Icon from "./Icon.astro";
+import CodeTabs from "./CodeTabs.astro";
+import Diff from "./Diff.astro";
+import Doors from "./Doors.astro";
+import Proof from "./Proof.astro";
+import Shot from "./Shot.astro";
+import { chatSamples } from "../../../lib/code.ts";
+import { loadCatalog, capLabel } from "../../../lib/catalog.ts";
+import { loadNetwork } from "../../../lib/network.ts";
+import { loadAttestation } from "../../../lib/attestation.ts";
+import { USAGE } from "../../../data/usage.ts";
+import { home, joinNames } from "../../../i18n/home.ts";
+
+interface Props {
+	lang?: "en" | "fr";
+}
+const { lang = "en" } = Astro.props;
+const fr = lang === "fr";
+
+/** Abliterated endpoints are in development; flip this once they are served. */
+const ABLITERATED_LIVE = false;
+
+const { flagship, others, tee } = await loadCatalog();
+const net = await loadNetwork();
+const att = await loadAttestation();
+
+// closed-model reference points for the comparison band (July 2026 list prices)
+const closed = [
+	{ org: "Anthropic", model: "Opus 4.8", out: 25, bench: 93 },
+	{ org: "OpenAI", model: "GPT-5.5", out: 30, bench: 94 },
+];
+const maxClosed = Math.max(...closed.map((c) => c.out));
+const priciest = closed.find((c) => c.out === maxClosed)!;
+
+// LibertAI's side of the comparison: the flagship and the two Flash models, read
+// from the catalog (a retired model drops out), with GPQA Diamond from the
+// sources the footnote names
+const catalogById = new Map([flagship, ...others].map((m) => [m.id, m]));
+// GPQA Diamond from the sources the footnote names. De-duplicated so an alias
+// cannot appear twice when the flagship changes.
+const BENCH: Record<string, number> = {
+	"glm-5.3": 92,
+	"glm-5.3-flash": 91,
+	"deepseek-v4.1-flash": 90.9,
+	"deepseek-v4.1-flash-1017": 90.9,
+};
+const ours = [...new Set(["glm-5.3-flash", "glm-5.3", flagship.id])]
+	.flatMap((id) => {
+		const m = catalogById.get(id);
+		return m ? [{ id, bench: BENCH[id] ?? 0, m }] : [];
+	})
+	.sort((a, b) => a.m.output - b.m.output);
+const cheapest = ours.reduce((a, b) => (b.m.output < a.m.output ? b : a));
+const maxSaving = Math.round((1 - cheapest.m.output / maxClosed) * 100);
+// the widest GPQA gap between any of ours and the best closed score; near 3 it
+// reads "about 3" to match the integer table, and past 3.5 the clause drops
+const gapNum = Math.max(...closed.map((c) => c.bench)) - Math.min(...ours.map((o) => o.bench));
+const gap = gapNum <= 3.5 ? (gapNum >= 2.5 ? "about 3" : gapNum.toFixed(1)) : null;
+
+// the abliterated mode is announced for GLM-5.3-Flash only
+const flash = catalogById.get("glm-5.3-flash");
+
+const teeModel = tee.find((m) => m.id === att.model)?.name ?? att.model;
+const usd = (n: number) => `$${n.toFixed(2)}`;
+const t = home[lang]({
+	flagship: flagship.name,
+	teeList: joinNames(
+		tee.map((m) => m.name),
+		fr ? "et" : "and",
+	),
+	teeModel,
+	saving: maxSaving,
+	cheapest: cheapest.m.name,
+	cheapestPrice: usd(cheapest.m.output),
+	closedName: priciest.model,
+	closedPrice: usd(priciest.out),
+	gap,
+	ablLive: ABLITERATED_LIVE,
+});
+const S = t.site;
+const proofCopy = { ...t.proof, labels: { ...t.proof.labels, chamber: fr ? "Fin du TLS" : "TLS ends here" } };
+
+const faqSchema = {
+	"@context": "https://schema.org",
+	"@type": "FAQPage",
+	mainEntity: t.faq.items.map((f) => ({
+		"@type": "Question",
+		name: f.q,
+		acceptedAnswer: { "@type": "Answer", text: f.a },
+	})),
+};
+
+const measure = att.measurement;
+const fmtHash = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+const netJson = jsonForScript(net?.nodes ?? []);
+
+const samples = chatSamples(flagship.id);
+
+// localized paths; the page and its translation point at each other
+const home_ = fr ? "/fr/" : "/";
+const other = fr ? "/" : "/fr/";
+const local = (p: string) => (fr ? `/fr${p}` : p);
+
+// LibertAI's own apps open in the same tab, so the back button returns here;
+// other sites open in a new one
+const OWN = /^https:\/\/([a-z0-9-]+\.)*(libertai\.io|liberclaw\.ai)(\/|$)/;
+const extAttrs = (href: string) =>
+	href.startsWith("http") && !OWN.test(href) ? { target: "_blank", rel: "noopener" } : {};
+const toolIcon = { chat: "chat", agents: "agents", code: "terminal", search: "search" } as const;
+---
+
+<Shell title={S.title} description={S.description} path={home_} lang={lang} alt={other} onHome>
+	<Fragment slot="head">
+		<script type="application/ld+json" set:html={jsonForScript(faqSchema)} is:inline />
+	</Fragment>
+
+	<main id="main">
+		<!-- ============================================================= HERO -->
+		<header class="hero" id="top">
+			<div class="hero-bg" aria-hidden="true">
+				<div class="hero-grid"></div>
+				<div class="hero-glow"></div>
+				<div class="mono-poster"><i></i></div>
+				<canvas class="gl" id="enclave"></canvas>
+				<div class="hero-fade"></div>
+			</div>
+			<div class="wrap hero-in">
+				<h1 class="hero-h1">{S.hero.title.split(/(?<=,) /).map((l) => <span class="ln">{l} </span>)}</h1>
+				<p class="hero-sub" set:html={S.hero.sub} />
+				<div class="hero-cta">
+					<a class="btn btn-primary btn-lg" href="https://chat.libertai.io">{S.hero.chat}<Icon name="arrow" /></a>
+					<a class="btn btn-quiet btn-lg" href="https://console.libertai.io">{S.hero.key}</a>
+					<a class="tlink hero-co" href={local("/services")}>{S.hero.companies}<Icon name="arrow" /></a>
+				</div>
+				<p class="hero-note">{S.hero.note}</p>
+				<div class="status">
+					<div class="st">
+						<span class="st-dot" aria-hidden="true"></span>
+						<span class="st-k">{t.hero.strip.nodes}</span>
+						<span class="st-v"><b data-live-linked>{net?.linked ?? "…"}</b> {t.hero.strip.nodesUnit}</span>
+					</div>
+					<div class="st">
+						<span class="st-k">{t.hero.strip.price}</span>
+						<span class="st-v"
+							><b data-mid={flagship.id} data-k="out"><i>$</i>{flagship.output.toFixed(2)}</b>
+							{t.hero.strip.priceUnit}</span
+						>
+					</div>
+					<div class="st">
+						<span class="st-k">{t.hero.strip.measure}</span>
+						<span class="st-v mono" data-live-measure-short>{fmtHash(measure)}</span>
+					</div>
+					<span class="st-src">{t.hero.strip.source}</span>
+				</div>
+			</div>
+		</header>
+
+		<!-- ====================================================== PRODUCT SHOT -->
+		<Shot flagship={flagship.name} teeModel={teeModel} s={S.shot} />
+
+		<!-- =========================================================== MODELS -->
+		<section class="models ruled" id="models">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{t.models.h2}</h2>
+					<p class="lead">{t.models.lead}</p>
+				</div>
+
+				<div class="md-top">
+					<article class="flag card spot beam rv" data-flagship={flagship.id}>
+						<div class="flag-h">
+							<h3 class="flag-n">{flagship.name}</h3>
+							<span class="pill pill-live"><span class="st-dot" aria-hidden="true"></span>{t.models.online}</span>
+						</div>
+						<div class="flag-sub">
+							<span class="pill">{t.models.flagship}</span>
+							{flagship.caps.map((c) => <span class:list={["chip", { tee: c === "TEE" }]}>{capLabel(c, lang)}</span>)}
+						</div>
+						<dl class="flag-specs">
+							<div>
+								<dt>{t.models.input}</dt>
+								<dd class="fs-v">
+									<span data-mid={flagship.id} data-k="in"><i>$</i>{flagship.input.toFixed(2)}</span>
+								</dd>
+								<dd class="fs-u">{t.models.perM}</dd>
+							</div>
+							<div>
+								<dt>{t.models.output}</dt>
+								<dd class="fs-v">
+									<span data-mid={flagship.id} data-k="out"><i>$</i>{flagship.output.toFixed(2)}</span>
+								</dd>
+								<dd class="fs-u">{t.models.perM}</dd>
+							</div>
+							<div>
+								<dt>{t.models.context}</dt>
+								<dd class="fs-v">{flagship.context}</dd>
+								<dd class="fs-u">{S.ui.tokens}</dd>
+							</div>
+							<div>
+								<dt>{t.models.speed}</dt>
+								<dd class="fs-v">~120</dd>
+								<dd class="fs-u">{S.ui.tokps}</dd>
+							</div>
+						</dl>
+						<div class="flag-cta">
+							<a class="btn btn-primary" href="https://console.libertai.io/api-keys"
+								><Icon name="key" />{t.models.cta}</a
+							>
+							<a class="tlink" href="https://docs.libertai.io">{t.models.docs}<Icon name="ext" /></a>
+						</div>
+					</article>
+
+					<CodeTabs
+						samples={samples}
+						id="ct"
+						class="rv"
+						style="--rd:120ms"
+						labels={{ group: S.ui.codeLang, copy: S.ui.copy, copied: S.ui.copied, copyCode: S.ui.copyCode }}
+					/>
+				</div>
+
+				<div class="catalog spot rv">
+					<div class="cat-head" aria-hidden="true">
+						<span><span data-model-count>{others.length}</span> {t.models.more}</span>
+						<span class="cat-h-ctx">{t.models.context}</span>
+						<span>{t.models.price}</span>
+					</div>
+					<ul class="cat-list">
+						{
+							others.map((m) => (
+								<li class="cat-row" data-price-row={m.id}>
+									<span class="cat-n">{m.name}</span>
+									<span class="cat-caps">
+										{m.caps.map((c) => (
+											<span class:list={["chip", { tee: c === "TEE" }]}>{capLabel(c, lang)}</span>
+										))}
+										{m.id === flash?.id && (
+											<span class="chip chip-abl">
+												<code>-abliterated</code>
+												{t.models.abl.chip.replace("-abliterated", "")}
+											</span>
+										)}
+									</span>
+									<span class="cat-ctx">{m.context}</span>
+									<span class="cat-p" data-mid={m.id} data-k="pair">
+										{m.pair}
+									</span>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				{
+					flash && (
+						<div class="abl card spot rv">
+							<div class="abl-t">
+								<div class="abl-h">
+									<h3>{t.models.abl.title}</h3>
+									{!ABLITERATED_LIVE && (
+										<span class="pill pill-soon">
+											<span class="soon-dot" aria-hidden="true" />
+											{t.models.abl.soon}
+										</span>
+									)}
+								</div>
+								<p>{t.models.abl.body}</p>
+							</div>
+							{/* prettier-ignore */}
+							<pre class="abl-code"><code><span class="t-p">model=</span><span class="t-s">"{flash.id}-abliterated"</span></code></pre>
+						</div>
+					)
+				}
+			</div>
+		</section>
+
+		<!-- ========================================================== COMPARE -->
+		<section class="compare" id="compare">
+			<div class="wrap cp-grid">
+				<div class="cp-head">
+					<h2 class="h2">{t.compare.h2}</h2>
+					<p class="lead">{t.compare.lead}</p>
+					<div class="cp-big rv">
+						<span class="cp-big-v"
+							><span class="num" data-spring={maxSaving}>{maxSaving}</span><span class="pct">%</span></span
+						>
+						<span class="cp-big-k"
+							>{S.ui.lower} <span data-saving-model>{cheapest.m.name}</span> {S.ui.against} {priciest.model}</span
+						>
+					</div>
+				</div>
+				<div class="cp-chart card spot rv" style={`--max:${maxClosed}`} id="cpChart">
+					<div class="cp-axis" aria-hidden="true">
+						<span>{t.compare.unit}</span><span>{t.compare.bench}</span>
+					</div>
+					{
+						ours.map((o) => (
+							<div class="cp-row us" data-row-mid={o.m.id} style={`--v:${o.m.output}`}>
+								<div class="cp-who">
+									<span class="cp-model">{o.m.name}</span>
+									<span class="cp-org">LibertAI</span>
+								</div>
+								<div class="cp-track">
+									<span class="cp-bar" />
+								</div>
+								<div class="cp-price">
+									<span data-mid={o.m.id} data-k="out">
+										<i>$</i>
+										{o.m.output.toFixed(2)}
+									</span>
+								</div>
+								<div class="cp-bench">
+									<b>{Math.round(o.bench)}</b>
+								</div>
+							</div>
+						))
+					}
+					{
+						closed.map((c, i) => (
+							<div class:list={["cp-row", { "cp-closed1": i === 0 }]} style={`--v:${c.out}`}>
+								<div class="cp-who">
+									<span class="cp-model">{c.model}</span>
+									<span class="cp-org">{c.org}</span>
+								</div>
+								<div class="cp-track">
+									<span class="cp-bar" />
+								</div>
+								<div class="cp-price">
+									<span>
+										<i>$</i>
+										{c.out.toFixed(2)}
+									</span>
+								</div>
+								<div class="cp-bench">
+									<b>{c.bench}</b>
+								</div>
+							</div>
+						))
+					}
+					<p class="cp-note">{t.compare.note}</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================== PRIVACY -->
+		<section class="privacy ruled" id="privacy">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{S.privacy.h2}</h2>
+					<p class="lead">{S.privacy.lead}</p>
+				</div>
+				<ul class="pc-grid">
+					{
+						S.privacy.items.map((it, i) => (
+							<li class="pc card spot rv" style={`--rd:${i * 60}ms`}>
+								<span class="pc-ic">
+									<Icon name={it.icon as "trash" | "spark" | "key" | "chip"} />
+								</span>
+								<h3>{it.t}</h3>
+								<p>{it.d}</p>
+							</li>
+						))
+					}
+				</ul>
+				<Proof p={proofCopy} v={S.verify} foot={S.privacy.foot} att={att} teeModel={teeModel} />
+			</div>
+		</section>
+
+		<!-- ============================================================ PLANS -->
+		<section class="plans ruled" id="pricing">
+			<div class="wrap">
+				<div class="sec-head center">
+					<h2 class="h2">{t.plans.h2}</h2>
+					<p class="lead">{t.plans.lead}</p>
+				</div>
+				<div class="tiers">
+					{
+						t.plans.tiers.map((tier, i) => (
+							<article class:list={["tier", "card", "spot", "rv", { "hi beam": tier.hi }]} style={`--rd:${i * 80}ms`}>
+								<header>
+									<h3 class="tr-n">{tier.n}</h3>
+									<p class="tr-d">{tier.d}</p>
+								</header>
+								<p class="tr-p">
+									<span class="cur">€</span>
+									<span class="tr-v">{tier.p}</span>
+									{tier.p !== "0" && <span class="tr-mo">{t.plans.mo}</span>}
+								</p>
+								<a class:list={["btn", tier.hi ? "btn-primary" : "btn-quiet"]} href={tier.href}>
+									{tier.cta}
+									<Icon name="arrow" />
+								</a>
+								<p class="tr-carry">{tier.carry}</p>
+								<ul>
+									{tier.items.map((it) => (
+										<li>
+											<Icon name="check" />
+											{it}
+										</li>
+									))}
+								</ul>
+							</article>
+						))
+					}
+				</div>
+				<p class="tr-note">
+					<span class="vatnote" data-vat-in={t.plans.vat} data-vat-out={t.plans.vatOut}>{t.plans.vat}</span>{" "}
+					{t.plans.note}
+				</p>
+			</div>
+		</section>
+
+		<!-- ============================================================ STACK -->
+		<section class="stack ruled" id="stack">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{t.stack.h2}</h2>
+					<p class="lead">{t.stack.lead}</p>
+				</div>
+				<div class="bento">
+					{
+						t.stack.tools.map((tool, i) => (
+							<a
+								class:list={["tile", "card", "spot", "rv", `tile-${tool.k}`]}
+								style={`--rd:${i * 80}ms`}
+								href={tool.href}
+								{...extAttrs(tool.href)}
+							>
+								<div class="tile-body">
+									<div class="tile-top">
+										<Icon name={toolIcon[tool.k as keyof typeof toolIcon]} class="tile-ic" />
+										<h3 class="tile-n">{tool.n}</h3>
+										<span class="tile-go">
+											{t.stack.open}
+											<Icon name={tool.ext ? "ext" : "arrow"} />
+										</span>
+									</div>
+									<p>{tool.d}</p>
+								</div>
+								<span class="ui-ex" aria-hidden="true">
+									{S.ui.example}
+								</span>
+								<div class="ui" aria-hidden="true">
+									{tool.k === "chat" && (
+										<div class="ui-chat">
+											<div class="uc-bar">
+												<span class="uc-model">
+													{flagship.name}
+													<Icon name="lock" />
+												</span>
+											</div>
+											<div class="uc-thread">
+												<span class="uc-msg uc-u">{t.stack.demo.q}</span>
+												<span class="uc-msg uc-a" data-typeloop={t.stack.demo.a}>
+													{t.stack.demo.a}
+												</span>
+											</div>
+											<div class="uc-input">
+												<span>{S.ui.message}</span>
+												<span class="uc-send">
+													<Icon name="send" />
+												</span>
+											</div>
+										</div>
+									)}
+									{tool.k === "agents" && (
+										<div class="ui-agents">
+											<div class="ua-head">
+												<span class="ua-t">LiberClaw</span>
+												<span class="ua-live">
+													<span class="st-dot" />
+													{S.ui.alwaysOn}
+												</span>
+											</div>
+											<ul class="ua-list">
+												{t.stack.demo.tasks.map((task, j) => (
+													<li data-j={j}>
+														<span class="ua-ic" />
+														<span class="ua-n">{task}</span>
+														<span class="ua-st">
+															<span class="r">{t.stack.demo.running}</span>
+															<span class="d">{t.stack.demo.done}</span>
+														</span>
+													</li>
+												))}
+											</ul>
+											<div class="ua-th">
+												<Icon name="spark" />
+												{t.stack.demo.thought}
+											</div>
+										</div>
+									)}
+									{tool.k === "code" && (
+										<div class="ui-term">
+											<div class="ut-bar">
+												<i />
+												<i />
+												<i />
+												<span>libertai code</span>
+											</div>
+											<div class="ut-body">
+												{t.stack.demo.term.map((l, j) => (
+													<span class:list={["ut-ln", { cmd: j === 0 }]} style={`--j:${j}`}>
+														{l}
+													</span>
+												))}
+												<span class="ut-cur" />
+											</div>
+										</div>
+									)}
+									{tool.k === "search" && (
+										<div class="ui-search">
+											<div class="us-q">
+												<Icon name="search" />
+												<span>{t.stack.demo.searchQ}</span>
+											</div>
+											<div class="us-res">
+												{[0, 1, 2].map((j) => (
+													<div class="us-r" style={`--j:${j}`}>
+														<i />
+														<i />
+														<i />
+													</div>
+												))}
+											</div>
+											<div class="us-px">{t.stack.demo.searchPx}</div>
+										</div>
+									)}
+								</div>
+							</a>
+						))
+					}
+					<a class="svc card spot rv" href={local("/services")}>
+						<span class="svc-ic"><Icon name="building" /></span>
+						<div class="svc-t">
+							<h3>{t.stack.svcTitle}</h3>
+							<p>{t.stack.svcBody}</p>
+						</div>
+						<span class="btn btn-primary">{t.stack.svcCta}<Icon name="arrow" /></span>
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================== MIGRATE -->
+		<section class="migrate" id="migrate">
+			<div class="wrap mg-grid">
+				<div class="mg-l">
+					<h2 class="h2">{t.migrate.h2}</h2>
+					<p class="lead">{t.migrate.lead}</p>
+					<ol class="mg-steps">
+						{
+							t.migrate.steps.map((s, i) => (
+								<li class="rv" style={`--rd:${140 + i * 70}ms`}>
+									<span class="mg-n">{i + 1}</span>
+									<div>
+										<h3>{s.t}</h3>
+										<p>{s.d}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+				<Diff
+					id="dt"
+					class="rv"
+					style="--rd:160ms"
+					panel={t.migrate.panel}
+					guide={{ label: t.migrate.guide, href: "https://docs.libertai.io/apis/" }}
+				/>
+			</div>
+		</section>
+
+		<!-- ========================================================== NETWORK -->
+		<section class="network ruled" id="network">
+			<div class="wrap">
+				<div class="nw-grid">
+					<div class="nw-l">
+						<div class="sec-head">
+							<h2 class="h2">{t.network.h2}</h2>
+							<p class="lead">{t.network.lead}</p>
+						</div>
+						<div class="nw-stats spot">
+							<div class="nw-c">
+								<span class="nw-v" data-net-total>{net?.total ?? "…"}</span>
+								<span class="nw-k">{t.network.total}</span>
+							</div>
+							<div class="nw-c">
+								<span class="nw-v" data-net-linked>{net?.linked ?? "…"}</span>
+								<span class="nw-k"><span class="lg lg-on" aria-hidden="true"></span>{t.network.linked}</span>
+							</div>
+							<div class="nw-c">
+								<span class="nw-v" data-net-waiting>{net ? net.total - net.linked : "…"}</span>
+								<span class="nw-k"><span class="lg lg-off" aria-hidden="true"></span>{t.network.waiting}</span>
+							</div>
+							{
+								USAGE.map((u) => (
+									<div class="nw-c">
+										<span class="nw-v">{u.value}</span>
+										<span class="nw-k">{u.label[lang]}</span>
+									</div>
+								))
+							}
+						</div>
+					</div>
+					<figure class="globe">
+						<canvas
+							id="globe"
+							role="img"
+							aria-label={S.ui.globeAria}
+							data-l-linked={S.ui.linked}
+							data-l-waiting={S.ui.waiting}
+							data-l-score={S.ui.score}></canvas>
+						<div class="gl-tip" id="globeTip" hidden><b></b><span></span></div>
+						<figcaption>
+							<span class="gl-legend">
+								<span><span class="lg lg-on" aria-hidden="true"></span>{t.network.legendLinked}</span>
+								<span><span class="lg lg-off" aria-hidden="true"></span>{t.network.legendWaiting}</span>
+							</span>
+							<span class="gl-src">{S.ui.globeCap}</span>
+						</figcaption>
+					</figure>
+				</div>
+				<script type="application/json" id="globeData" set:html={netJson} is:inline />
+			</div>
+		</section>
+
+		<!-- ========================================================== CREDITS -->
+		<section class="credits" id="credits">
+			<div class="wrap cr-grid">
+				<div class="cr-l">
+					<h2 class="h2">{t.credits.h2}</h2>
+					<p class="lead">
+						{t.credits.lead}{" "}
+						{t.credits.larger}
+						<a href={local("/services")}>{t.credits.larger2}</a>.
+					</p>
+					<div class="cr-cta">
+						<a class="btn btn-primary" href="https://t.me/libertai" target="_blank" rel="noopener"
+							>{t.credits.cta}<Icon name="ext" /></a
+						>
+						<span class="cr-reply"><span class="st-dot" aria-hidden="true"></span>{t.credits.reply}</span>
+					</div>
+				</div>
+				<div class="cr-r rv" style="--rd:140ms">
+					<div class="ccard" id="ccard">
+						<span class="ccard-sheen" aria-hidden="true"></span>
+						<div class="ccard-top">
+							<span class="ccard-brand">LibertAI</span>
+							<span class="ccard-chip" aria-hidden="true"></span>
+						</div>
+						<span class="ccard-amt">{S.ui.amount}</span>
+						<div class="ccard-foot">
+							<span>{t.credits.labelTitle}</span>
+							<span class="mono">t.me/libertai</span>
+						</div>
+					</div>
+					<dl class="cr-terms spot">
+						{
+							t.credits.terms.map(([k, v]) => (
+								<div>
+									<dt>{k}</dt>
+									<dd>{v}</dd>
+								</div>
+							))
+						}
+					</dl>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================================== FAQ -->
+		<section class="faq ruled" id="faq">
+			<div class="wrap fq-grid">
+				<h2 class="h2">{t.faq.h2}</h2>
+				<div class="fq-list">
+					{
+						t.faq.items.map((f) => (
+							<details class="fq">
+								<summary>
+									<span>{f.q}</span>
+									<Icon name="plus" class="fq-ic" />
+								</summary>
+								<p>{f.a}</p>
+							</details>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================================ FINAL -->
+		<section class="final">
+			<div class="final-bg" aria-hidden="true">
+				<canvas class="gl" id="finalGl"></canvas>
+				<div class="final-glow"></div>
+			</div>
+			<div class="wrap final-in">
+				<h2 class="final-h">
+					<span class="ln">{t.final.h2[0]}</span>
+					<span class="ln">{t.final.h2[1]}</span>
+				</h2>
+				<Doors labels={S.doors} lang={lang} />
+				<p class="final-note rv">{t.final.note}</p>
+			</div>
+		</section>
+	</main>
+
+</Shell>

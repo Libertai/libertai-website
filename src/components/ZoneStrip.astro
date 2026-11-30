@@ -1,0 +1,21 @@
+---
+// The door frame between two bays, with the sign you read as you pass through.
+interface Props {
+	sign: string;
+	note?: string;
+}
+const { sign, note } = Astro.props;
+---
+
+<div class="zonestrip" aria-hidden="true">
+	<span class="sign">{sign}</span>
+	<span class="zs-hz"></span>
+	{
+		note && (
+			<span class="zs-r sign">
+				<span class="lamp go" />
+				{note}
+			</span>
+		)
+	}
+</div>

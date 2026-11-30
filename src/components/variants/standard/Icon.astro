@@ -1,0 +1,50 @@
+---
+// The standard world's icon set: authored on a 24px grid, one 1.5px stroke,
+// round caps and joins, so every pictogram on the page shares one line weight.
+interface Props {
+	name: keyof typeof paths;
+	class?: string;
+	label?: string;
+}
+const paths = {
+	arrow: "M5 12h14M13 6l6 6-6 6",
+	ext: "M7 17 17 7M8.5 7H17v8.5",
+	check: "M5 12.5l4.5 4.5L19 7.5",
+	cross: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+	plus: "M12 5v14M5 12h14",
+	key: "M18.5 9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM12.6 11.4 4 20M6.6 17.4l2 2M9.1 14.9l2 2",
+	chat: "M6 5h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
+	agents:
+		"M12 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10.9 6.7 6.6 16.3M13.1 6.7l4.3 9.6M8 18.5h8",
+	terminal: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM7 10l3 2.5L7 15M13 15h4",
+	search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+	building: "M4.5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14.5 10h4a1 1 0 0 1 1 1v10M2.5 21h19M8 8h3M8 12h3M8 16h3",
+	code: "M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14",
+	lock: "M6.5 11h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+	shield: "M12 3l7 3v5.5c0 4.4-3 8.3-7 9.5-4-1.2-7-5.1-7-9.5V6zM9 12l2 2 4-4",
+	chip: "M7.5 7.5h9v9h-9zM10.5 10.5h3v3h-3zM10 3.5v4M14 3.5v4M10 16.5v4M14 16.5v4M3.5 10h4M3.5 14h4M16.5 10h4M16.5 14h4",
+	doc: "M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 15.5h5",
+	menu: "M4 8h16M4 16h16",
+	home: "M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z",
+	chevron: "M7 10l5 5 5-5",
+	send: "M12 19V5M6.5 10.5 12 5l5.5 5.5",
+	copy: "M9 9h10v11H9zM5 15V4h10",
+	trash: "M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13",
+	gift: "M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.2C7 7 9.5 7 12 7zM12 7c1.5-3 5-3.5 5-1.2C17 7 14.5 7 12 7z",
+	spark: "M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8",
+} as const;
+const { name, class: cls, label } = Astro.props;
+---
+
+<svg
+	class={cls}
+	viewBox="0 0 24 24"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="1.5"
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	aria-hidden={label ? undefined : "true"}
+	role={label ? "img" : undefined}
+	aria-label={label}><path d={paths[name]}></path></svg
+>

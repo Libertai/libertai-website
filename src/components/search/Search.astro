@@ -1,0 +1,511 @@
+---
+import { jsonForScript } from "../../lib/json.ts";
+// The Search API page, in the standard world. Per-engine rates are read at
+// build time from the LTAI_PRICING aggregate the console bills from; the hero
+// comparator, the worker timeline and the query meter all run on them.
+import Shell from "../variants/standard/Shell.astro";
+import Icon from "../variants/standard/Icon.astro";
+import CodeTabs from "../variants/standard/CodeTabs.astro";
+import "../../styles/standard-shared.css";
+import "../../styles/search-standard.css";
+import { PRICING_URL } from "../../lib/pricing.ts";
+import { hl, type Sample } from "../../lib/code.ts";
+import { search, type ResultId } from "../../i18n/search.ts";
+
+interface Props {
+	lang: "en" | "fr";
+}
+const { lang } = Astro.props;
+const fr = lang === "fr";
+
+const ENGINES = [
+	{ id: "google", name: "Google", short: "G" },
+	{ id: "bing", name: "Bing", short: "B" },
+	{ id: "duckduckgo", name: "DuckDuckGo", short: "D" },
+] as const;
+type EngineId = (typeof ENGINES)[number]["id"];
+
+interface SearchAggregate {
+	data?: { LTAI_PRICING?: { models?: Array<{ id?: string; pricing?: { search?: number } }> } };
+}
+const agg = (await (await fetch(PRICING_URL, { signal: AbortSignal.timeout(15000) })).json()) as SearchAggregate;
+const rates = {} as Record<EngineId, number>;
+for (const e of ENGINES) {
+	const price = agg.data?.LTAI_PRICING?.models?.find((m) => m.id?.toLowerCase() === `search/${e.id}`)?.pricing?.search;
+	if (typeof price !== "number") throw new Error(`LTAI_PRICING has no search price for "${e.id}"`);
+	rates[e.id] = price;
+}
+const cheapest = Math.min(...ENGINES.map((e) => rates[e.id]));
+const money = (n: number, d?: number): string => {
+	const s = d === undefined ? n.toFixed(4).replace(/0$/, "") : n.toFixed(d);
+	return fr ? `${s.replace(".", ",")} $` : `$${s}`;
+};
+const thousand = cheapest * 1000;
+const from1k = Number.isInteger(thousand) ? (fr ? `${thousand} $` : `$${thousand}`) : money(thousand, 2);
+const t = search[lang]({ from1k, fromQ: money(cheapest) });
+
+const path = fr ? "/fr/search" : "/search";
+const alt = fr ? "/search" : "/fr/search";
+const DOCS = "https://docs.libertai.io/apis/";
+const KEY = "https://console.libertai.io";
+
+// ---- the comparator: what each engine returns for the example query, in its own order
+const LANES: Record<EngineId, ResultId[]> = {
+	google: ["seo", "api", "news", "docs"],
+	bing: ["api", "docs", "forum"],
+	duckduckgo: ["docs", "api", "wiki", "news"],
+};
+const returnedTotal = ENGINES.reduce((n, e) => n + LANES[e.id].length, 0);
+// consensus: more engines first, then the better average position
+const ids = [...new Set(ENGINES.flatMap((e) => LANES[e.id]))];
+const found = (id: ResultId) => ENGINES.filter((e) => LANES[e.id].includes(id)).map((e) => e.id);
+const avgRank = (id: ResultId) => {
+	const f = found(id);
+	return f.reduce((s, e) => s + LANES[e].indexOf(id), 0) / f.length;
+};
+const ranked = [...ids].sort((a, b) => found(b).length - found(a).length || avgRank(a) - avgRank(b));
+const queryTotal = ENGINES.reduce((n, e) => n + rates[e.id], 0);
+const cxData = {
+	lanes: LANES,
+	order: ranked,
+	engines: ENGINES.map((e) => e.id),
+	rates,
+	words: { waiting: t.cx.waiting, running: t.cx.running, returned: t.cx.returned, done: t.cx.done },
+};
+
+// ---- the query meter
+const meterData = { rates, fr };
+
+// ---- the worker timeline: each continent runs one worker at a time; a worker
+// lives 12 hours, then the next one takes over. The window spans 12 hours either
+// side of now. The script animates the same model from the same starting hour.
+const TL = { life: 12, half: 12, gap: 0.7, offsets: [0, 4.5, 8.5], t0: 7 };
+const tlRows = t.priv.tl.rows;
+const barsAt = (now: number, off: number) => {
+	const out: { left: number; width: number; cls: string }[] = [];
+	const from = now - TL.half;
+	for (let k = Math.floor((from - off) / TL.life); k * TL.life + off < now + TL.half; k++) {
+		const start = k * TL.life + off;
+		const end = start + TL.life - TL.gap;
+		if (end < from) continue;
+		const cls = end <= now ? "retired" : start > now ? "queued" : "serving";
+		out.push({ left: ((start - from) / (2 * TL.half)) * 100, width: ((end - start) / (2 * TL.half)) * 100, cls });
+	}
+	return out;
+};
+
+// ---- code: compact JSON, short arrays on one line
+const compact = (v: unknown): string =>
+	JSON.stringify(v, null, 2).replace(/\[\s+([^[\]{}]*?)\s+\]/g, (_, inner: string) => `[${inner.split(/,\s*/).join(", ")}]`);
+const request = compact({ query: "private inference API", engines: ["google", "bing", "duckduckgo"], search_type: "web" });
+const reqCode = `curl -X POST https://api.libertai.io/search \\
+  -H "Authorization: Bearer $LIBERTAI_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${request}'`;
+const resCode = compact({
+	results: [
+		{
+			title: "LibertAI",
+			url: "https://libertai.io/api",
+			snippet: t.dev.snippet,
+			engine: "google",
+			rank: 1,
+			found_in: ["google", "bing", "duckduckgo"],
+			search_type: "web",
+		},
+	],
+	meta: { duration_ms: 1234, engines_used: ["google", "bing", "duckduckgo"], engines_failed: [], engine_errors: [] },
+});
+const samples: Sample[] = [
+	{ id: "req", label: t.dev.reqTitle, file: "POST /search", code: reqCode, html: hl(reqCode) },
+	{ id: "res", label: t.dev.resTitle, file: "200 OK · application/json", code: resCode, html: hl(resCode) },
+];
+const typeRows = [
+	{ type: t.dev.types[0], param: "web", engines: "google · bing · duckduckgo" },
+	{ type: t.dev.types[1], param: "news", engines: "google · bing" },
+	{ type: t.dev.types[2], param: "images", engines: "google · bing" },
+	{ type: t.dev.types[3], param: "academic", engines: "semantic_scholar" },
+];
+---
+
+<Shell lang={lang} title={t.meta.title} description={t.meta.description} path={path} alt={alt} active="search">
+	<main id="main">
+		<!-- ============================================================= HERO -->
+		<header class="hero sub-hero" id="top">
+			<div class="hero-bg" aria-hidden="true">
+				<div class="hero-grid"></div>
+				<div class="hero-glow"></div>
+				<div class="hero-fade"></div>
+			</div>
+			<div class="wrap hero-split">
+				<div class="hero-copy">
+					<h1 class="hero-h1">{t.hero.h1.map((line) => <span class="ln">{line} </span>)}</h1>
+					<p class="hero-sub" set:html={t.hero.sub} />
+					<div class="hero-cta">
+						<a class="btn btn-primary btn-lg" href={KEY}>{t.hero.key}<Icon name="arrow" /></a>
+						<a class="btn btn-quiet btn-lg" href={DOCS}>{t.hero.docs}</a>
+					</div>
+					<ul class="hero-points">
+						{
+							t.hero.types.map((type) => (
+								<li>
+									<Icon name="check" />
+									{type}
+								</li>
+							))
+						}
+						<li class="sx-points-note">{t.hero.typesNote}</li>
+					</ul>
+				</div>
+
+				<div class="inst-wrap">
+					<div class="inst cx" id="cx" data-intro>
+						<div class="inst-bar">
+							<span class="inst-title cx-title"><Icon name="search" /><span>{t.cx.title}</span></span>
+							<span class="inst-state" data-state="live" data-cx-state
+								><span class="st-dot" aria-hidden="true"></span><span data-cx-word>{t.cx.done}</span></span
+							>
+						</div>
+						<div class="inst-body">
+							<div class="cx-q">
+								<Icon name="search" />
+								<span class="cx-q-t"
+									><span data-cx-query>{t.cx.query}</span><span class="cx-caret" aria-hidden="true"></span></span
+								>
+								<span class="cx-q-k">{t.cx.example}</span>
+							</div>
+							<ul class="cx-engines" aria-label={t.cx.parallel}>
+								{
+									ENGINES.map((e) => (
+										<li class="cx-eng" data-eng={e.id} data-state="done">
+											<span class="cx-eng-dot" aria-hidden="true" />
+											<b>{e.name}</b>
+											<span class="cx-eng-w" data-eng-word>
+												{t.cx.returned} {LANES[e.id].length}
+											</span>
+										</li>
+									))
+								}
+							</ul>
+							<div class="cx-head" aria-hidden="true">
+								<span>{t.cx.byAgreement}</span>
+								<span>{t.cx.found}</span>
+							</div>
+							<ol class="cx-list" data-cx-list>
+								{
+									ranked.map((id, i) => {
+										const f = found(id);
+										const r = t.results[id];
+										return (
+											<li class="cx-row" data-id={id} data-n={f.length}>
+												<span class="cx-rank">{i + 1}</span>
+												<span class="cx-t">
+													<b>{r.t}</b>
+													<span class="mono">{r.u}</span>
+												</span>
+												<span
+													class="cx-dots"
+													aria-label={`${t.cx.found} ${f.map((e) => ENGINES.find((x) => x.id === e)!.name).join(", ")}`}
+												>
+													{ENGINES.map((e) => (
+														<i class:list={{ on: f.includes(e.id) }} data-e={e.id} title={e.name} />
+													))}
+													<span class="cx-n">{f.length}</span>
+												</span>
+											</li>
+										);
+									})
+								}
+							</ol>
+						</div>
+						<div class="inst-foot">
+							<div class="ro">
+								<span class="ro-k">{t.cx.engines}</span>
+								<span class="ro-v" data-cx-engines>{ENGINES.length}</span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">{t.cx.unique}</span>
+								<span class="ro-v"
+									><span data-cx-unique>{ids.length}</span><small
+										>{t.cx.of} <span data-cx-returned>{returnedTotal}</span></small
+									></span
+								>
+							</div>
+							<div class="ro">
+								<span class="ro-k">{t.cx.price}</span>
+								<span class="ro-v" data-cx-price>{money(queryTotal)}</span>
+							</div>
+						</div>
+					</div>
+					<div class="cx-under">
+						<p class="inst-cap">{t.cx.caption}</p>
+						<button class="inst-btn" type="button" data-cx-rerun>
+							<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"></path></svg
+							>{t.cx.rerun}
+						</button>
+					</div>
+					<p class="sr-only" aria-live="polite" data-cx-announce></p>
+					<script type="application/json" id="cxData" set:html={jsonForScript(cxData)} is:inline />
+				</div>
+			</div>
+		</header>
+
+		<!-- ============================================================== WHY -->
+		<section class="ruled svc-section" id="ranking">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{t.why.h2}</h2>
+					<p class="lead">{t.why.lead}</p>
+				</div>
+
+				<div class="split sx-block">
+					<div class="sx-arg">
+						<h3>{t.rank.h3}</h3>
+						<p>{t.rank.p}</p>
+						<a class="go-link" href={DOCS}>{t.rank.link}<Icon name="arrow" /></a>
+					</div>
+					<div class="inst sx-scale rv">
+						<div class="inst-bar">
+							<span class="inst-title">{t.rank.title}</span>
+						</div>
+						<ol class="sx-scale-list">
+							{
+								t.rank.rows.map((row) => (
+									<li data-n={row.n}>
+										<span class="sx-pips" aria-hidden="true">
+											{ENGINES.map((_, j) => (
+												<i class:list={{ on: j < row.n }} />
+											))}
+										</span>
+										<span class="sx-scale-t">
+											<b>{row.t}</b>
+											<span>{row.d}</span>
+										</span>
+										<span class="sx-scale-bar" aria-hidden="true" style={`--w:${row.n / 3}`}><i /></span>
+									</li>
+								))
+							}
+						</ol>
+					</div>
+				</div>
+
+				<div class="split sx-block sx-block-rev">
+					<div class="sx-arg">
+						<h3>{t.priv.h3}</h3>
+						<p>{t.priv.p}</p>
+						<ul class="sx-checks">
+							{
+								t.priv.checks.map((check) => (
+									<li>
+										<Icon name="check" />
+										{check}
+									</li>
+								))
+							}
+						</ul>
+						<a class="go-link" href="https://docs.libertai.io/concepts/trust-model.html"
+							>{t.priv.link}<Icon name="arrow" /></a
+						>
+					</div>
+					<div class="sx-tl-wrap">
+						<div class="inst sx-tl" id="tl" data-tl={JSON.stringify(TL)}>
+							<div class="inst-bar">
+								<span class="inst-title">{t.priv.tl.title}</span>
+								<span class="sx-legend" aria-hidden="true">
+									<span><i class="lg-serving"></i>{t.priv.tl.serving}</span>
+									<span><i class="lg-retired"></i>{t.priv.tl.retired}</span>
+									<span><i class="lg-queued"></i>{t.priv.tl.queued}</span>
+								</span>
+							</div>
+							<div class="sx-tl-body" aria-hidden="true">
+								<span class="sx-now"><span>{t.priv.tl.now}</span></span>
+								{
+									tlRows.map((r, i) => (
+										<div class="sx-lane">
+											<span class="sx-lane-k">{r}</span>
+											<span class="sx-track" data-lane={i}>
+												{barsAt(TL.t0, TL.offsets[i] ?? 0).map((b) => (
+													<span
+														class:list={["sx-bar", b.cls]}
+														style={`left:${b.left.toFixed(3)}%;width:${b.width.toFixed(3)}%`}
+													/>
+												))}
+											</span>
+										</div>
+									))
+								}
+								<div class="sx-axis"><span>−12 h</span><span></span><span>+12 h</span></div>
+							</div>
+							<div class="inst-foot">
+								{
+									t.priv.readouts.map((r) => (
+										<div class="ro">
+											<span class="ro-k">{r.k}</span>
+											<span class="ro-v">
+												{r.v}
+												{r.u && <small>{r.u}</small>}
+											</span>
+										</div>
+									))
+								}
+							</div>
+						</div>
+						<p class="inst-cap">{t.priv.tl.caption}</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================== PRICING -->
+		<section class="ruled svc-section" id="pricing">
+			<div class="wrap split">
+				<div>
+					<div class="sec-head">
+						<h2 class="h2">{t.price.h2}</h2>
+						<p class="lead">{t.price.lead}</p>
+					</div>
+					<ul class="rows">
+						<li>
+							<span class="row-ic"><Icon name="key" /></span>
+							<div>
+								<h3>{t.price.x402H}</h3>
+								<p>{t.price.x402P}</p>
+								<a class="go-link" href={DOCS}>{t.price.x402Link}<Icon name="arrow" /></a>
+							</div>
+						</li>
+					</ul>
+					<p class="sx-note">{t.price.note}</p>
+				</div>
+
+				<div class="inst-wrap sx-meter-wrap">
+					<div class="inst sx-meter" id="meter">
+						<div class="inst-bar">
+							<span class="inst-title">{t.price.meter}</span>
+							<span class="sx-meter-hint" data-meter-hint hidden>{t.price.minOne}</span>
+						</div>
+						<div class="inst-body">
+							<p class="sx-meter-k" id="meter-k">{t.price.choose}</p>
+							<ul class="sx-engs" aria-labelledby="meter-k">
+								{
+									ENGINES.map((e) => (
+										<li>
+											<button
+												class="sx-eng"
+												type="button"
+												role="switch"
+												aria-checked="true"
+												data-eng={e.id}
+												data-on={t.price.queried}
+												data-off={t.price.skipped}
+											>
+												<span class="sx-sw" aria-hidden="true">
+													<i />
+												</span>
+												<span class="sx-eng-t">
+													<b>{e.name}</b>
+													<span class="mono">search/{e.id}</span>
+												</span>
+												<span class="sx-eng-r">
+													<b class="mono">{money(rates[e.id])}</b>
+													<span>{t.price.unitQ}</span>
+												</span>
+												<span class="sx-eng-w" data-word>
+													{t.price.queried}
+												</span>
+											</button>
+										</li>
+									))
+								}
+							</ul>
+						</div>
+						<div class="inst-foot">
+							<div class="ro">
+								<span class="ro-k">{t.price.perQuery}</span>
+								<span class="ro-v sx-total mono" data-meter-q>{money(queryTotal)}</span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">{t.price.per1k}</span>
+								<span class="ro-v sx-total mono" data-meter-k>{money(queryTotal * 1000, 2)}</span>
+							</div>
+						</div>
+					</div>
+					<script type="application/json" id="meterData" set:html={jsonForScript(meterData)} is:inline />
+				</div>
+			</div>
+		</section>
+
+		<!-- ======================================================= DEVELOPERS -->
+		<section class="ruled svc-section" id="quickstart">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{t.dev.h2}</h2>
+					<p class="lead">{t.dev.agentsP}</p>
+				</div>
+				<div class="split sx-dev">
+					<CodeTabs
+						samples={samples}
+						id="sx"
+						labels={{ group: t.dev.code, copy: t.dev.copy, copied: t.dev.copied, copyCode: t.dev.copyCode }}
+					/>
+					<div class="sx-types-col">
+						<h3>{t.dev.typesH}</h3>
+						<p>{t.dev.typesP}</p>
+						<div class="sx-types">
+							<table>
+								<thead>
+									<tr>{t.dev.typesHead.map((h) => <th scope="col">{h}</th>)}</tr>
+								</thead>
+								<tbody>
+									{
+										typeRows.map((row) => (
+											<tr>
+												<th scope="row">{row.type}</th>
+												<td class="mono">{row.param}</td>
+												<td class="mono">{row.engines}</td>
+											</tr>
+										))
+									}
+								</tbody>
+							</table>
+						</div>
+						<div class="sx-dev-links">
+							<a class="btn btn-primary" href={KEY}>{t.dev.key}<Icon name="arrow" /></a>
+							<a class="btn btn-quiet" href={DOCS}>{t.dev.ref}<Icon name="ext" /></a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================================ FINAL -->
+		<section class="final">
+			<div class="final-bg" aria-hidden="true">
+				<canvas class="gl" id="finalGl"></canvas>
+				<div class="final-glow"></div>
+			</div>
+			<div class="wrap final-in">
+				<h2 class="final-h">
+					<span class="ln">{t.final.h2[0]}</span>
+					<span class="ln">{t.final.h2[1]}</span>
+				</h2>
+				<p class="final-lead">{t.final.sub}</p>
+				<div class="final-cta">
+					<a class="btn btn-primary btn-lg" href={KEY}>{t.hero.key}<Icon name="arrow" /></a>
+					<a class="btn btn-quiet btn-lg" href={DOCS}>{t.hero.docs}</a>
+				</div>
+				<p class="final-note">{t.final.note}</p>
+			</div>
+		</section>
+	</main>
+</Shell>
+
+<script>
+	import "../../scripts/variants/std-search.ts";
+</script>
