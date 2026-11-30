@@ -1,0 +1,60 @@
+---
+// The three equal ways in: build on the API, chat privately, or bring a company.
+// Every page that ends in a call to action ends in these doors.
+import Icon from "./Icon.astro";
+interface Props {
+	lang?: "en" | "fr";
+	flagship: string;
+	class?: string;
+}
+const { lang = "en", flagship, class: cls } = Astro.props;
+const fr = lang === "fr";
+const doors = [
+	{
+		sign: fr ? "Développeurs" : "Build",
+		act: fr ? `Déployer ${flagship}` : `Deploy ${flagship}`,
+		dest: "console.libertai.io",
+		href: "https://console.libertai.io",
+		ext: true,
+	},
+	{
+		sign: fr ? "Tout le monde" : "Chat",
+		act: fr ? "Ouvrir le chat privé" : "Open the private chat",
+		dest: "chat.libertai.io",
+		href: "https://chat.libertai.io",
+		ext: true,
+	},
+	{
+		sign: fr ? "Entreprises" : "Company",
+		act: fr ? "Parler à l'équipe" : "Talk to our team",
+		dest: fr ? "libertai.io/fr/services" : "libertai.io/services",
+		href: fr ? "/fr/services" : "/services",
+		ext: false,
+	},
+];
+const hold = fr ? "Verrouillé" : "Hold";
+const open = fr ? "Ouvert" : "Open";
+---
+
+<div class:list={["doors", cls]}>
+	{
+		doors.map((d) => (
+			<a class="door" href={d.href} {...(d.ext ? { target: "_blank", rel: "noopener" } : {})}>
+				<span class="d-beam" aria-hidden="true" />
+				<span class="d-top">
+					<span class="sign">{d.sign}</span>
+					<span class="d-state" aria-hidden="true">
+						<span class="lamp hold" />
+						<span class="off">{hold}</span>
+						<span class="on">{open}</span>
+					</span>
+				</span>
+				<span class="d-act">{d.act}</span>
+				<span class="d-foot">
+					<span>{d.dest}</span>
+					<Icon name={d.ext ? "ext" : "arrow"} />
+				</span>
+			</a>
+		))
+	}
+</div>

@@ -1,0 +1,518 @@
+/* =============================================================================
+   The API page, on standard.css and standard-shared.css: the endpoint console,
+   the attestation plate, and the rate list.
+   ========================================================================== */
+
+.ac-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* ---- the endpoint console ---------------------------------------------------- */
+.inst-bar:has(.ac-req) {
+	flex-wrap: wrap;
+	row-gap: 8px;
+}
+.ac-req {
+	gap: 10px;
+	font: 500 12.5px/1 var(--mono);
+}
+.ac-req b {
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--violet-soft);
+}
+.ac-req span {
+	color: var(--fg-2);
+}
+.ac-bar-r {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+}
+.ac-body {
+	display: grid;
+	gap: 18px;
+	padding: 18px 18px 22px;
+}
+/* the cost carries the longest label and the longest figure */
+@media (min-width: 641px) {
+	.ac .inst-foot {
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr) minmax(0, 0.88fr) minmax(0, 0.88fr);
+	}
+}
+.ac-model {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+}
+.ac-k {
+	font-size: 12.5px;
+	color: var(--fg-3);
+}
+.ac-select {
+	position: relative;
+	display: inline-flex;
+	min-width: 0;
+}
+.ac-select select {
+	max-width: 230px;
+	height: 32px;
+	padding: 0 32px 0 11px;
+	border: 0;
+	border-radius: 9px;
+	background: rgba(255, 255, 255, 0.05);
+	box-shadow: inset 0 0 0 1px var(--line-2);
+	font: 550 13.5px/1 var(--sans);
+	letter-spacing: -0.01em;
+	color: var(--fg);
+	text-overflow: ellipsis;
+	-webkit-appearance: none;
+	appearance: none;
+	cursor: pointer;
+	transition:
+		background 0.2s,
+		box-shadow 0.2s;
+}
+.ac-select select:hover {
+	background: rgba(255, 255, 255, 0.08);
+	box-shadow: inset 0 0 0 1px var(--line-3);
+}
+.ac-select select option {
+	background: #141418;
+	color: var(--fg);
+}
+.ac-select svg {
+	position: absolute;
+	right: 9px;
+	top: 50%;
+	width: 15px;
+	height: 15px;
+	transform: translateY(-50%);
+	color: var(--fg-3);
+	pointer-events: none;
+}
+/* the privacy mode of the selected model: a word and a shape, not colour alone */
+.ac-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	margin-left: auto;
+	padding: 0 10px;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	background: rgba(255, 255, 255, 0.03);
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--fg-3);
+	white-space: nowrap;
+	transition:
+		color 0.3s,
+		background 0.3s,
+		border-color 0.3s;
+}
+.ac-badge svg {
+	width: 13px;
+	height: 13px;
+}
+.ac-badge[data-tee="on"] {
+	color: #d2c8ff;
+	background: rgba(124, 92, 255, 0.13);
+	border-color: rgba(124, 92, 255, 0.36);
+}
+.ac-badge[data-tee="on"] .b-off,
+.ac-badge[data-tee="off"] .b-on {
+	display: none;
+}
+.ac-thread {
+	display: grid;
+	gap: 18px;
+}
+.ac-u {
+	justify-self: end;
+	max-width: 84%;
+	margin: 0;
+	padding: 10px 14px;
+	border-radius: 14px 14px 4px 14px;
+	background: rgba(255, 255, 255, 0.06);
+	box-shadow: inset 0 0 0 1px var(--line);
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--fg);
+}
+.ac-a {
+	display: grid;
+	gap: 8px;
+}
+.ac-who {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	font-size: 12px;
+	color: var(--fg-3);
+}
+.ac-who .mono {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--fg-2);
+}
+.ac-dot {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	border-radius: 4px;
+	background: linear-gradient(135deg, var(--violet), var(--pink));
+	box-shadow: 0 0 12px -2px rgba(124, 92, 255, 0.8);
+}
+.ac-ex {
+	flex: none;
+	margin-left: auto;
+	padding: 2px 8px;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	font-size: 11.5px;
+	color: var(--fg-4);
+}
+/* the finished answer reserves the space, so streaming never moves the page */
+.ac-txt {
+	display: grid;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.65;
+	color: var(--fg-2);
+	text-wrap: pretty;
+}
+.ac-txt > span {
+	grid-area: 1 / 1;
+}
+.ac-ghost {
+	visibility: hidden;
+}
+.ac-caret {
+	display: inline-block;
+	width: 7px;
+	height: 1.05em;
+	margin-left: 2px;
+	vertical-align: -0.16em;
+	border-radius: 1.5px;
+	background: var(--violet-soft);
+	box-shadow: 0 0 10px rgba(124, 92, 255, 0.8);
+	animation: ac-blink 1s steps(2, start) infinite;
+}
+@keyframes ac-blink {
+	to {
+		visibility: hidden;
+	}
+}
+.ac[data-state="streaming"] .ro-v {
+	color: var(--fg-2);
+}
+
+/* ---- the attestation plate ------------------------------------------------ */
+.ap {
+	display: grid;
+	gap: 20px;
+	padding: 24px;
+}
+.ap-head {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+.ap-ic {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 11px;
+	background: rgba(124, 92, 255, 0.16);
+	box-shadow:
+		inset 0 0 0 1px rgba(124, 92, 255, 0.36),
+		0 0 24px -6px rgba(124, 92, 255, 0.7);
+	color: #d2c8ff;
+}
+.ap-ic svg {
+	width: 20px;
+	height: 20px;
+}
+.ap-head h3 {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 560;
+	letter-spacing: -0.015em;
+	color: var(--fg);
+}
+.ap-head p {
+	margin: 2px 0 0;
+	font-size: 13px;
+	color: var(--fg-3);
+}
+.ap-hash {
+	padding: 14px 16px 16px;
+	border-radius: 12px;
+	background: rgba(0, 0, 0, 0.35);
+	box-shadow: inset 0 0 0 1px var(--line);
+}
+.ap-k {
+	display: block;
+	margin-bottom: 8px;
+	font-size: 12px;
+	color: var(--fg-3);
+}
+.ap-hash code {
+	display: block;
+	font-size: 12.5px;
+	line-height: 1.7;
+	letter-spacing: 0.03em;
+	color: #d2c8ff;
+	overflow-wrap: anywhere;
+	word-break: break-all;
+}
+.ap-dl {
+	display: grid;
+	margin: 0;
+}
+.ap-dl > div {
+	display: grid;
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+	gap: 12px;
+	padding: 12px 0;
+	border-top: 1px solid var(--line);
+}
+.ap-dl > div:last-child {
+	border-bottom: 1px solid var(--line);
+}
+.ap-dl dt {
+	font-size: 13px;
+	color: var(--fg-3);
+}
+.ap-dl dd {
+	margin: 0;
+	font-size: 12.5px;
+	color: var(--fg-2);
+	overflow-wrap: anywhere;
+}
+.ap-dl a {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--fg-2);
+	text-decoration: none;
+	transition: color 0.2s;
+}
+.ap-dl a:hover {
+	color: var(--fg);
+}
+.ap-dl a svg {
+	width: 12px;
+	height: 12px;
+	color: var(--fg-4);
+}
+.ap-note {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.6;
+	color: var(--fg-3);
+}
+.ap-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+}
+.ap-links .go-link {
+	margin-top: 0;
+}
+
+/* ---- the rate list ------------------------------------------------------------- */
+.rl {
+	overflow: hidden;
+}
+.rl-t {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: fixed;
+}
+.rl-t thead th:nth-child(1) {
+	width: 34%;
+}
+.rl-t thead th:nth-child(2) {
+	width: 30%;
+}
+.rl-t thead th {
+	padding: 13px 22px;
+	border-bottom: 1px solid var(--line);
+	background: rgba(255, 255, 255, 0.02);
+	font-size: 12.5px;
+	font-weight: 500;
+	text-align: left;
+	color: var(--fg-3);
+}
+.rl-t thead th:nth-child(n + 3) {
+	text-align: right;
+}
+.rl-t tbody tr {
+	border-top: 1px solid var(--line);
+	transition: background 0.25s;
+}
+.rl-t tbody tr:first-child {
+	border-top: 0;
+}
+.rl-t tbody tr:hover {
+	background: rgba(255, 255, 255, 0.025);
+}
+.rl-t tbody tr.rl-flag {
+	background: linear-gradient(90deg, rgba(124, 92, 255, 0.07), transparent 60%);
+}
+.rl-t tbody th,
+.rl-t tbody td {
+	padding: 16px 22px;
+	vertical-align: middle;
+	text-align: left;
+	font-weight: 400;
+}
+.rl-n {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--fg);
+}
+.rl-pill {
+	height: 22px;
+	padding: 0 8px;
+	font-size: 11.5px;
+	color: #d2c8ff;
+	border-color: rgba(124, 92, 255, 0.36);
+	background: rgba(124, 92, 255, 0.12);
+}
+.rl-id {
+	display: block;
+	margin-top: 4px;
+	font: 12px/1.4 var(--mono);
+	color: var(--fg-4);
+	overflow-wrap: anywhere;
+}
+.rl-caps .chip {
+	margin: 3px 6px 3px 0;
+}
+.rl-num {
+	font: 13.5px var(--mono);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--fg-2);
+	text-align: right !important;
+}
+.rl-num i {
+	font-style: normal;
+	color: var(--fg-4);
+}
+.rl-foot {
+	margin: 0;
+	padding: 12px 22px;
+	border-top: 1px solid var(--line);
+	font-size: 12.5px;
+	color: var(--fg-4);
+}
+
+/* ---- the migration and the samples ------------------------------------------- */
+.api-mg {
+	align-items: center;
+}
+.api-code pre {
+	max-height: 440px;
+}
+/* four tabs and a copy button: on a phone the tabs scroll, the copy stays put */
+.api-code .code-bar .tabs {
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.api-code .code-bar .tabs::-webkit-scrollbar {
+	display: none;
+}
+.api-code .tab {
+	flex: none;
+	white-space: nowrap;
+}
+.api-code .copy {
+	flex: none;
+}
+
+
+@media (max-width: 760px) {
+	.rl-t,
+	.rl-t tbody {
+		display: block;
+	}
+	.rl-t thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+	.rl-t tbody tr {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 12px;
+		padding: 18px;
+	}
+	.rl-t tbody th,
+	.rl-t tbody td {
+		padding: 0;
+	}
+	.rl-t tbody th,
+	.rl-caps {
+		grid-column: 1 / -1;
+	}
+	.rl-num {
+		display: grid;
+		gap: 3px;
+		text-align: left !important;
+	}
+	.rl-num::before {
+		content: attr(data-label);
+		font: 500 12px var(--sans);
+		color: var(--fg-4);
+	}
+	.rl-foot {
+		padding: 12px 18px;
+	}
+}
+
+@media (max-width: 520px) {
+	.ac-u {
+		max-width: 92%;
+	}
+	.ac-select select {
+		max-width: 190px;
+	}
+	.ac-badge {
+		margin-left: 0;
+	}
+	.ap {
+		padding: 20px;
+	}
+	.ap-dl > div {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ac-caret {
+		animation: none;
+	}
+}

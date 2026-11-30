@@ -1,105 +1,171 @@
 ---
-// The pill nav shared by all light pages. Base styling (`nav.top` …) lives in
-// each page's stylesheet; the responsive burger/mobile-menu rules are global in
-// base.css. Desktop links and the mobile panel render from one `links` array.
-// Pages outside the main nav (e.g. /claim) omit `active`.
+// The fab status bar shared by every page. Over an amber hero it is part of
+// the ceiling; as other bays pass under it, it takes their tone (steel, sub-fab,
+// amber) from the `data-zone` of whatever section sits beneath it. The andon
+// light reads the Aleph network: green once the live node count has landed.
+import Icon from "./Icon.astro";
+import { loadNetwork } from "../lib/network.ts";
 interface Props {
 	active?: "home" | "api" | "search" | "services";
 	lang?: "en" | "fr";
 	/** Path of the same page in the other language, for the EN/FR toggle. */
 	alt?: string;
+	/** Tone of the bar before anything scrolls under it. */
+	tone?: "clear" | "steel" | "sub" | "amber";
 }
-const { active, lang = "en", alt } = Astro.props;
+const { active, lang = "en", alt, tone = "clear" } = Astro.props;
 const fr = lang === "fr";
 const home = active === "home";
 const root = fr ? "/fr" : "";
 const docsPath = active === "api" ? "apis/" : active === "search" ? "apis/search/" : "";
 const docs = `https://docs.libertai.io/${docsPath}`;
+const net = await loadNetwork();
 
-// Home-page section anchors resolve in-page on the home page itself (`#models`)
-// and cross-page everywhere else, including from /fr back to the FR home.
 const anchor = (id: string) => (home ? `#${id}` : `${root}/#${id}`);
 const links = [
 	{ label: fr ? "Modèles" : "Models", href: anchor("models"), on: false },
 	{ label: fr ? "Tarifs" : "Pricing", href: anchor("pricing"), on: false },
-	{ label: fr ? "Comparer" : "Compare", href: anchor("compare"), on: false },
 	{ label: "API", href: `${root}/api`, on: active === "api" },
 	{ label: fr ? "Recherche" : "Search", href: `${root}/search`, on: active === "search" },
-	{ label: "Services", href: `${root}/services`, on: active === "services" },
-	{ label: "Docs ↗", href: docs, external: true },
+	{ label: fr ? "Entreprises" : "Companies", href: `${root}/services`, on: active === "services" },
+	{ label: "Docs", href: docs, external: true },
 ];
 const ext = (external?: boolean) => (external ? { target: "_blank", rel: "noopener" } : {});
+const nodesLabel = fr ? "nœuds reliés" : "nodes linked";
 ---
 
-<nav class="top">
-	<div class="pill">
-		<a class="brand" href={home ? "#top" : root || "/"}>Libert<span class="ai">AI</span></a>
+<nav class="fabnav" data-tone={tone} data-tone-default={tone} aria-label={fr ? "Navigation principale" : "Main"}>
+	<div class="bar">
+		<a class="wordmark" href={home ? "#top" : root || "/"} aria-label="LibertAI">Libert<i>AI</i></a>
 		<div class="links">
 			{
 				links.map((l) => (
-					<a class:list={[{ on: l.on }]} href={l.href} {...ext(l.external)}>
+					<a class:list={[{ on: l.on }]} href={l.href} aria-current={l.on ? "page" : undefined} {...ext(l.external)}>
 						{l.label}
+						{l.external && <Icon name="ext" class="ext" />}
 					</a>
 				))
 			}
 		</div>
-		<div class="cta">
+		<div class="end">
+			<span class="live" data-live-nodes title={fr ? "Réseau Aleph Cloud" : "Aleph Cloud network"}>
+				<span class="andon" data-state={net ? "live" : "wait"} aria-hidden="true"><i></i><i></i><i></i></span>
+				<span><b class="tab" data-linked>{net?.linked ?? "…"}</b> <span class="lbl">{nodesLabel}</span></span>
+			</span>
 			{
 				alt && (
-					<a class="lang" href={alt} hreflang={fr ? "en" : "fr"}>
+					<a class="lang" href={alt} hreflang={fr ? "en" : "fr"} lang={fr ? "en" : "fr"}>
 						{fr ? "EN" : "FR"}
 					</a>
 				)
 			}
-			<a class="key" href="https://chat.libertai.io" target="_blank" rel="noopener"
+			<a class="btn cta" href="https://chat.libertai.io" target="_blank" rel="noopener"
 				>{fr ? "Chat privé" : "Chat privately"}</a
 			>
+			<button class="burger" type="button" aria-expanded="false" aria-controls="fabmenu" aria-label={fr ? "Menu" : "Menu"}
+				><span></span><span></span><span></span></button
+			>
 		</div>
-		<button
-			class="burger"
-			aria-label={fr ? "Ouvrir le menu" : "Open menu"}
-			aria-expanded="false"
-			aria-controls="mobile-menu"
-		>
-			<span></span><span></span><span></span>
-		</button>
 	</div>
-	<div class="mobilemenu" id="mobile-menu" hidden>
+	<div class="panelmenu" id="fabmenu" hidden>
 		{
 			links.map((l) => (
-				<a href={l.href} {...ext(l.external)}>
+				<a class="row" href={l.href} {...ext(l.external)}>
 					{l.label}
+					<Icon name={l.external ? "ext" : "arrow"} class="ext" />
 				</a>
 			))
 		}
-		{
-			alt && (
-				<a href={alt} hreflang={fr ? "en" : "fr"}>
-					{fr ? "English" : "Français"}
-				</a>
-			)
-		}
-		<a href="https://chat.libertai.io" target="_blank" rel="noopener">Chat</a>
-		<a class="mkey" href="https://console.libertai.io/api-keys" target="_blank" rel="noopener"
-			>{fr ? "Obtenir une clé API" : "Get API key"}</a
-		>
+		<div class="pm-end">
+			{
+				alt && (
+					<a class="btn ghost" href={alt} hreflang={fr ? "en" : "fr"}>
+						{fr ? "English" : "Français"}
+					</a>
+				)
+			}
+		</div>
 	</div>
 </nav>
 
 <script>
-	const burger = document.querySelector<HTMLButtonElement>("nav.top .burger");
-	const menu = document.getElementById("mobile-menu");
-	if (burger && menu) {
-		const setOpen = (open: boolean) => {
-			burger.setAttribute("aria-expanded", String(open));
-			burger.classList.toggle("open", open);
-			menu.hidden = !open;
+	import { fetchNetwork } from "../scripts/lib/live.ts";
+
+	const nav = document.querySelector<HTMLElement>("nav.fabnav");
+	if (nav) {
+		const fallback = nav.dataset.toneDefault ?? "steel";
+		const burger = nav.querySelector<HTMLButtonElement>(".burger");
+		const menu = nav.querySelector<HTMLElement>("#fabmenu");
+
+		// tone follows the bay under the bar's bottom edge
+		const zones = [...document.querySelectorAll<HTMLElement>("[data-zone]")];
+		let lastY = scrollY;
+		let ticking = false;
+		const update = (): void => {
+			ticking = false;
+			const probe = nav.offsetHeight + 1;
+			let tone = fallback;
+			for (const z of zones) {
+				const r = z.getBoundingClientRect();
+				if (r.top <= probe && r.bottom > probe) {
+					tone = z.dataset.zone === "amber" ? (scrollY < 40 ? "clear" : "amber") : (z.dataset.zone ?? fallback);
+					break;
+				}
+			}
+			if (!menu || menu.hidden) nav.dataset.tone = tone;
+			const y = scrollY;
+			const open = menu ? !menu.hidden : false;
+			nav.classList.toggle("tuck", !open && y > 640 && y > lastY + 2);
+			if (y < lastY - 2 || y < 640) nav.classList.remove("tuck");
+			lastY = y;
 		};
-		burger.addEventListener("click", () => setOpen(menu.hidden));
-		menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
-		// collapse if the viewport grows back to the desktop nav
-		matchMedia("(min-width: 941px)").addEventListener("change", (e) => {
-			if (e.matches) setOpen(false);
+		addEventListener(
+			"scroll",
+			() => {
+				if (!ticking) {
+					ticking = true;
+					requestAnimationFrame(update);
+				}
+			},
+			{ passive: true },
+		);
+		update();
+
+		burger?.addEventListener("click", () => {
+			if (!menu) return;
+			const open = menu.hidden;
+			menu.hidden = !open;
+			burger.setAttribute("aria-expanded", String(open));
+			nav.dataset.tone = open ? "amber" : fallback;
+			if (!open) update();
 		});
+		menu?.addEventListener("click", (e) => {
+			if ((e.target as HTMLElement).closest("a") && burger) {
+				menu.hidden = true;
+				burger.setAttribute("aria-expanded", "false");
+				update();
+			}
+		});
+		addEventListener("keydown", (e) => {
+			if (e.key === "Escape" && menu && !menu.hidden && burger) {
+				menu.hidden = true;
+				burger.setAttribute("aria-expanded", "false");
+				burger.focus();
+				update();
+			}
+		});
+
+		const andon = nav.querySelector<HTMLElement>(".andon");
+		const linked = nav.querySelector<HTMLElement>("[data-linked]");
+		fetchNetwork()
+			.then((snap) => {
+				if (!andon) return;
+				if (snap) {
+					if (linked) linked.textContent = String(snap.linked);
+					andon.dataset.state = "live";
+				} else if (linked?.textContent === "…") {
+					andon.dataset.state = "down";
+				}
+			});
 	}
 </script>

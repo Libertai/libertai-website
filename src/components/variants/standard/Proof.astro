@@ -1,0 +1,211 @@
+---
+// How a confidential request is verified: five steps beside a product-style
+// verification panel that plays them in turn while it is on screen (the tabs
+// and the steps jump to any one). Without JavaScript it reads as a list beside
+// the panel at its "compare" state.
+import Icon from "./Icon.astro";
+import type { Attestation } from "../../../lib/attestation.ts";
+import { EXPLORER_URL, VERIFYING_URL } from "../../../lib/attestation.ts";
+
+interface Step {
+	k: string;
+	t: string;
+	d: string;
+}
+interface Props {
+	p: {
+		steps: Step[];
+		labels: Record<string, string>;
+		verify: string;
+		explorer: string;
+		trust: string;
+	};
+	v: {
+		h3: string;
+		lead: string;
+		encrypted: string;
+		hops: string;
+		boundTo: string;
+		tlsKey: string;
+		prompts: string;
+		responses: string;
+		billing: string;
+		billingV: string;
+	};
+	foot: string;
+	att: Attestation;
+	teeModel: string;
+}
+const { p, v, foot, att, teeModel } = Astro.props;
+const L = p.labels;
+const measure = att.measurement;
+const chars = [...measure];
+const [gpuA, gpuB] = L.gpu.split(" · ");
+const itemShort = `${att.itemHash.slice(0, 10)}…${att.itemHash.slice(-6)}`;
+---
+
+<div class="verify" id="verify">
+	<div class="vf-head">
+		<h3 class="vf-h">{v.h3}</h3>
+		<p class="vf-lead">{v.lead}</p>
+	</div>
+
+	<div class="pv matched" id="pv" data-step="2" style="--p:2.5">
+		<div class="pv-side">
+			<figure class="pv-panel spot">
+				<div class="pv-bar">
+					{
+						p.steps.map((s, i) => (
+							<button class="pv-tab" type="button" data-go={i}>
+								<span class="pv-tab-dot" aria-hidden="true" />
+								{s.k}
+							</button>
+						))
+					}
+					<span class="pv-bar-fill" aria-hidden="true"></span>
+				</div>
+
+				<div class="pv-dia" aria-hidden="true">
+					<span class="wh w-main" style="--x0:24;--x1:60;--y:50"><i style="--k:var(--lit,0)"></i></span>
+					<span class="wv w-al" style="--x:46;--y0:21;--y1:29"><i style="--k:var(--a1,0)"></i></span>
+					<span class="wh w-al rtl" style="--x0:14;--x1:46;--y:29"><i style="--k:var(--a2,0)"></i></span>
+					<span class="wv w-al" style="--x:14;--y0:29;--y1:31"><i style="--k:var(--a3,0)"></i></span>
+
+					<div class="n n-client">
+						<span class="n-chrome"><i></i><i></i><i></i></span>
+						<span class="n-lines"><i></i><i></i><i></i></span>
+						<span class="n-ok"><Icon name="check" /></span>
+					</div>
+					<span class="n-lbl l-client">{L.client}</span>
+
+					<div class="n n-aleph">
+						<span class="n-name">Aleph</span>
+						<span class="n-sub">V-PROGRAM</span>
+					</div>
+
+					<span class="hop" style="--x:38"></span>
+					<span class="hop" style="--x:50"></span>
+					<span class="cipher" data-cipher>9f3a·c17e·04bd</span>
+
+					<div class="n n-vm">
+						<span class="vm-head">
+							<span class="n-name">{L.enclave}</span>
+							<span class="n-sub">{att.vcpu}</span>
+						</span>
+						<span class="vm-ante">{L.chamber}</span>
+						<span class="vm-purge">0 B</span>
+						<div class="gpu">
+							<span class="gpu-fins"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+							<span class="gpu-a">{gpuA}</span>
+							<span class="gpu-b">{gpuB}</span>
+						</div>
+					</div>
+					<span class="gate gate-o"><i class="leaf"></i><i class="lamp"></i></span>
+					<span class="gate gate-i"><i class="leaf"></i><i class="lamp"></i></span>
+					<span class="n-lbl l-outer">{L.outer}</span>
+					<span class="n-lbl l-inner">{L.inner}</span>
+
+					<span class="mover pkt" id="pvPkt"
+						><span class="pkt-q">{L.prompt}</span><span class="pkt-a">{L.answer}</span></span
+					>
+					<span class="mover doc" id="pvDoc"><Icon name="doc" /></span>
+					<span class="mover tok" id="pvTok">{measure.slice(0, 6)}</span>
+				</div>
+
+				<div class="pv-ins">
+					<div class="ip ip-0" data-pane="0">
+						<div class="ip-h"><Icon name="lock" /><span>{v.encrypted}</span></div>
+						<div class="ct" data-ct>
+							<span>a3f9 07c1 9e2b d4e8 5a10 c6f2 7b39 e0d5</span>
+							<span>1c84 f6a7 3d02 b9e1 64fc 0a5d 8e73 2bc9</span>
+							<span>d7e0 49b6 f31a 6c58 0e9d a2f7 5b14 c83e</span>
+						</div>
+						<p class="ip-note">{v.hops}</p>
+					</div>
+
+					<div class="ip ip-1" data-pane="1">
+						<div class="rep">
+							<div class="rep-h">
+								<Icon name="doc" />
+								<span class="rep-t">{L.report}</span>
+								<span class="rep-sig"><Icon name="shield" />{L.reportSig}</span>
+							</div>
+							<dl class="kv">
+								<div><dt>launch</dt><dd>{measure.slice(0, 32)}…</dd></div>
+								<div><dt>vcpu</dt><dd>{att.vcpu}</dd></div>
+								<div><dt>gpu</dt><dd>{att.gpuArch} / {att.gpuMode}</dd></div>
+								<div><dt>{v.boundTo}</dt><dd>{v.tlsKey}</dd></div>
+							</dl>
+						</div>
+					</div>
+
+					<div class="ip ip-2" data-pane="2">
+						<div class="cmp">
+							<div class="cmp-row">
+								<span class="cmp-k">{L.fromReport}</span>
+								<code class="cmp-h" data-hash-a>{chars.map((c) => <span>{c}</span>)}</code>
+							</div>
+							<div class="cmp-row">
+								<span class="cmp-k">{L.fromAleph}</span>
+								<code class="cmp-h" data-hash-b>{chars.map((c) => <span>{c}</span>)}</code>
+							</div>
+							<div class="cmp-state">
+								<span class="cmp-ic" aria-hidden="true"><Icon name="check" /></span>
+								<span class="cmp-word" data-word data-pending={L.pending} data-match={L.match}>{L.match}</span>
+								<span class="cmp-count"><b data-count>96</b>/96</span>
+							</div>
+						</div>
+					</div>
+
+					<div class="ip ip-3" data-pane="3">
+						<dl class="kv kv-wide">
+							<div><dt>model</dt><dd>{teeModel}</dd></div>
+							<div><dt>gpu</dt><dd>NVIDIA H200 · Confidential Computing</dd></div>
+							<div><dt>host</dt><dd>{att.vcpu} · SEV-SNP</dd></div>
+							<div><dt>{L.inner.toLowerCase()}</dt><dd class="ok"><span class="dot-ok"></span>{L.open}</dd></div>
+						</dl>
+					</div>
+
+					<div class="ip ip-4" data-pane="4">
+						<div class="purge">
+							<span class="purge-big">{L.purged}</span>
+							<dl class="kv kv-zero">
+								<div><dt>{v.prompts}</dt><dd>0 B</dd></div>
+								<div><dt>{v.responses}</dt><dd>0 B</dd></div>
+								<div><dt>{v.billing}</dt><dd>{v.billingV}</dd></div>
+							</dl>
+						</div>
+					</div>
+				</div>
+
+				<figcaption class="pv-cap">
+					<span>{L.illus}</span>
+					<a href={EXPLORER_URL} target="_blank" rel="noopener" class="pv-cap-link">V-PROGRAM {itemShort}</a>
+				</figcaption>
+			</figure>
+		</div>
+
+		<ol class="pv-steps">
+			{
+				p.steps.map((s, i) => (
+					<li class="pv-step" data-i={i} data-go={i}>
+						<span class="pv-step-rail" aria-hidden="true">
+							<i />
+						</span>
+						<h3>{s.t}</h3>
+						<p>{s.d}</p>
+					</li>
+				))
+			}
+		</ol>
+	</div>
+
+	<div class="proof-foot">
+		<p>{foot}</p>
+		<div class="links">
+			<a class="tlink" href={VERIFYING_URL} target="_blank" rel="noopener">{p.verify}<Icon name="ext" /></a>
+			<a class="tlink" href={EXPLORER_URL} target="_blank" rel="noopener">{p.explorer}<Icon name="ext" /></a>
+			<a class="tlink" href="https://docs.libertai.io/concepts/trust-model.html">{p.trust}<Icon name="ext" /></a>
+		</div>
+	</div>
+</div>

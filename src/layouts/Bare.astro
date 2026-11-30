@@ -1,0 +1,46 @@
+---
+// A layout with the site's head (meta, analytics-free, no global stylesheet) for
+// direction prototypes under /v/. Each prototype brings its own world, so nothing
+// from fab.css leaks in. Prototypes are noindex.
+interface Props {
+	title: string;
+	description: string;
+	bodyClass?: string;
+	themeColor?: string;
+}
+const { title, description, bodyClass, themeColor = "#000000" } = Astro.props;
+const PREVIEW = import.meta.env.PUBLIC_PREVIEW === "1";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<link href="/favicon.ico" rel="icon" />
+		<meta content="width=device-width, initial-scale=1.0" name="viewport" />
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="theme-color" content={themeColor} />
+		<title>{title} | LibertAI</title>
+		<meta name="description" content={description} />
+		<script is:inline>document.documentElement.classList.add("js");</script>
+{
+			PREVIEW && (
+				<script is:inline>
+					// preview build: pages that are not part of the preview open on the live site
+					document.addEventListener("DOMContentLoaded", () => {
+						const keep = new Set(["/", "/fr", "/fr/", "/v/cleanroom", "/v/cleanroom/", "/v/die-shot", "/v/die-shot/"]);
+						for (const a of document.querySelectorAll("a[href^='/']")) {
+							const u = new URL(a.getAttribute("href"), location.origin);
+							if (keep.has(u.pathname) || /\.[a-z0-9]+$/i.test(u.pathname)) continue;
+							a.href = "https://libertai.io" + u.pathname + u.search + u.hash;
+						}
+					});
+				</script>
+			)
+		}
+		<slot name="head" />
+	</head>
+	<body class={bodyClass}>
+		<slot />
+	</body>
+</html>

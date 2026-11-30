@@ -1,0 +1,35 @@
+---
+// The three ways in (developers, chat, companies), as three refined cards. They
+// open in the same tab, so the browser's back button returns here.
+import Icon from "./Icon.astro";
+interface Props {
+	labels: { sign: string; act: string }[];
+	lang: "en" | "fr";
+	class?: string;
+}
+const { labels, lang, class: cls } = Astro.props;
+const dests = [
+	{ dest: "console.libertai.io", href: "https://console.libertai.io", icon: "code", go: "ext" },
+	{ dest: "chat.libertai.io", href: "https://chat.libertai.io", icon: "chat", go: "ext" },
+	{ dest: "libertai.io/services", href: lang === "fr" ? "/fr/services" : "/services", icon: "building", go: "arrow" },
+] as const;
+const doors = dests.map((d, i) => ({ ...d, ...labels[i] }));
+---
+
+<div class:list={["doors", cls]}>
+	{
+		doors.map((d) => (
+			<a class="door spot" href={d.href}>
+				<span class="door-top">
+					<Icon name={d.icon} class="door-ic" />
+					<span class="door-sign">{d.sign}</span>
+				</span>
+				<span class="door-act">{d.act}</span>
+				<span class="door-foot">
+					<span class="door-dest">{d.dest}</span>
+					<Icon name={d.go} class="door-go" />
+				</span>
+			</a>
+		))
+	}
+</div>

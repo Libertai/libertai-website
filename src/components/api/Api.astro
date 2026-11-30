@@ -1,0 +1,359 @@
+---
+// The API page, in the standard world. The hero is the product working: an
+// example request against the real catalog, priced at the live per-token rate.
+// Prices come from the LTAI_PRICING aggregate at build time and are refreshed
+// in the browser; the attestation measurement is read from Aleph.
+import Shell from "../variants/standard/Shell.astro";
+import Icon from "../variants/standard/Icon.astro";
+import CodeTabs from "../variants/standard/CodeTabs.astro";
+import Diff from "../variants/standard/Diff.astro";
+import "../../styles/standard-shared.css";
+import "../../styles/api-standard.css";
+import { loadCatalog, capLabel } from "../../lib/catalog.ts";
+import { loadAttestation, EXPLORER_URL, VERIFYING_URL } from "../../lib/attestation.ts";
+import { usd } from "../../lib/pricing.ts";
+import { chatSamples, toolSample } from "../../lib/code.ts";
+import { api, exampleTokens } from "../../i18n/api.ts";
+import { joinNames } from "../../i18n/home.ts";
+
+interface Props {
+	lang: "en" | "fr";
+}
+const { lang } = Astro.props;
+const fr = lang === "fr";
+
+const { flagship, others, tee } = await loadCatalog();
+const att = await loadAttestation();
+const t = api[lang]({
+	flagship: flagship.name,
+	teeList: joinNames(
+		tee.map((m) => m.name),
+		fr ? "et" : "and",
+	),
+});
+const C = t.console;
+
+const path = fr ? "/fr/api" : "/api";
+const alt = fr ? "/api" : "/fr/api";
+const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+const measure = att.measurement;
+const models = [flagship, ...others];
+const isTee = (m: (typeof models)[number]) => m.caps.includes("TEE");
+const TRUST_URL = "https://docs.libertai.io/concepts/trust-model.html";
+const DOCS_API = "https://docs.libertai.io/apis/";
+
+// the console starts on the flagship with the example already answered, so the
+// readouts are right before any script runs
+const answerTokens = exampleTokens(C.answer).length;
+const promptTokens = exampleTokens(C.prompt).length;
+const cost = (promptTokens * flagship.input + answerTokens * flagship.output) / 1e6;
+const consoleData = JSON.stringify({
+	rates: models.map((m) => ({ id: m.id, in: m.input, out: m.output, tee: isTee(m) })),
+	prompt: C.prompt,
+	answer: C.answer,
+});
+
+// the ways in, matched to the tabs on the right
+const fid = flagship.id;
+const [py, ts, sh] = chatSamples(fid);
+const samples = [sh, py, ts, { ...toolSample(fid, t.samples.toolsPrompt), label: t.samples.tabs.tools }];
+const wayIcons = ["terminal", "code", "agents"] as const;
+const checkIcons = ["trash", "spark", "chip"] as const;
+---
+
+<Shell lang={lang} title={t.meta.title} description={t.meta.description} path={path} alt={alt} active="api">
+	<main id="main">
+		<!-- ============================================================= HERO -->
+		<header class="hero sub-hero" id="top">
+			<div class="hero-bg" aria-hidden="true">
+				<div class="hero-grid"></div>
+				<div class="hero-glow"></div>
+				<div class="hero-fade"></div>
+			</div>
+			<div class="wrap hero-split">
+				<div class="hero-copy">
+					<h1 class="hero-h1">{t.hero.h1.map((line) => <span class="ln">{line} </span>)}</h1>
+					<p class="hero-sub" set:html={t.hero.sub} />
+					<div class="hero-cta">
+						<a class="btn btn-primary btn-lg" href="https://console.libertai.io/api-keys"
+							>{t.hero.key}<Icon name="arrow" /></a
+						>
+						<a class="btn btn-quiet btn-lg" href="https://docs.libertai.io">{t.hero.docs}</a>
+					</div>
+					<ul class="hero-points">
+						{
+							t.hero.points.map((p) => (
+								<li>
+									<Icon name="check" />
+									{p}
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				<div class="inst-wrap">
+					<div class="inst ac" id="console" aria-label={C.title} role="group">
+						<div class="inst-bar">
+							<span class="inst-title ac-req"><b>POST</b><span>/v1/chat/completions</span></span>
+							<span class="ac-bar-r">
+								<span class="inst-state" data-state="live" data-c-state>
+									<span class="st-dot" aria-hidden="true"></span>
+									<span data-c-word data-streaming={C.streaming} data-done={C.done}>{C.done}</span>
+								</span>
+								<button class="inst-btn" type="button" id="cSend"><Icon name="send" />{C.send}</button>
+							</span>
+						</div>
+						<div class="inst-body ac-body">
+							<div class="ac-model">
+								<label class="ac-k" for="cModel">{C.model}</label>
+								<span class="ac-select">
+									<select id="cModel">
+										{models.map((m) => <option value={m.id}>{m.name}</option>)}
+									</select>
+									<Icon name="chevron" />
+								</span>
+								<span class="ac-badge" data-c-tee data-tee={isTee(flagship) ? "on" : "off"}>
+									<Icon name="shield" class="b-on" />
+									<Icon name="trash" class="b-off" />
+									<span class="b-on">{C.tee}</span>
+									<span class="b-off">{C.std}</span>
+								</span>
+							</div>
+							<div class="ac-thread">
+								<p class="ac-u">{C.prompt}</p>
+								<div class="ac-a">
+									<span class="ac-who">
+										<span class="ac-dot" aria-hidden="true"></span>
+										<span class="mono" data-model-id>{flagship.id}</span>
+										<span class="ac-ex">{C.resp}</span>
+									</span>
+									<p class="ac-txt">
+										<span class="ac-ghost" aria-hidden="true">{C.answer}</span>
+										<span class="ac-live" id="cResp">{C.answer}</span>
+									</p>
+								</div>
+							</div>
+						</div>
+						<div class="inst-foot">
+							<div class="ro">
+								<span class="ro-k">{C.tokens}</span>
+								<span class="ro-v" data-c-tokens>{answerTokens}</span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">{C.cost}</span>
+								<span class="ro-v" data-c-cost>${cost.toFixed(7)}</span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">{C.inPrice}</span>
+								<span class="ro-v" data-c-pin>{usd(flagship.input)}</span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">{C.outPrice}</span>
+								<span class="ro-v" data-c-pout>{usd(flagship.output)}</span>
+							</div>
+						</div>
+					</div>
+					<p class="inst-cap">{C.note}</p>
+					<p class="ac-sr" id="cAnnounce" aria-live="polite" data-label={C.announce}></p>
+					<script type="application/json" id="cData" set:html={consoleData} is:inline />
+				</div>
+			</div>
+		</header>
+
+		<!-- ========================================================== PRIVACY -->
+		<section class="ruled svc-section" id="private">
+			<div class="wrap split">
+				<div>
+					<div class="sec-head">
+						<h2 class="h2">{t.proof.h2}</h2>
+						<p class="lead">{t.proof.lead}</p>
+					</div>
+					<ul class="rows">
+						{
+							t.proof.checks.map((check, i) => (
+								<li>
+									<span class="row-ic">
+										<Icon name={checkIcons[i] ?? "shield"} />
+									</span>
+									<div>
+										<h3>{check.t}</h3>
+										<p>{check.d}</p>
+									</div>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				<aside class="card spot ap split-sticky" aria-label={t.proof.plate}>
+					<div class="ap-head">
+						<span class="ap-ic"><Icon name="shield" /></span>
+						<div>
+							<h3>{t.proof.plate}</h3>
+							<p>{t.proof.source}</p>
+						</div>
+					</div>
+					<div class="ap-hash">
+						<span class="ap-k">{t.proof.measure} · SEV-SNP</span>
+						<code class="mono" data-live-measure>{measure}</code>
+					</div>
+					<dl class="ap-dl">
+						<div>
+							<dt>{t.proof.published}</dt>
+							<dd>
+								<a class="mono" href={EXPLORER_URL} target="_blank" rel="noopener"
+									>V-PROGRAM {short(att.itemHash)}<Icon name="ext" /></a
+								>
+							</dd>
+						</div>
+						<div>
+							<dt>{t.proof.host}</dt>
+							<dd class="mono">{att.vcpu} · H200 {att.gpuArch}/{att.gpuMode}</dd>
+						</div>
+					</dl>
+					<p class="ap-note">{t.proof.models}</p>
+					<div class="ap-links">
+						<a class="go-link" href={VERIFYING_URL} target="_blank" rel="noopener">{t.proof.verify}<Icon name="ext" /></a>
+						<a class="go-link" href={TRUST_URL}>{t.proof.link}<Icon name="arrow" /></a>
+					</div>
+				</aside>
+			</div>
+		</section>
+
+		<!-- ========================================================== CATALOG -->
+		<section class="ruled svc-section" id="models">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">{t.catalog.h2}</h2>
+					<p class="lead">{t.catalog.lead}</p>
+				</div>
+				<div class="rl card spot">
+					<table class="rl-t">
+						<caption class="ac-sr">{t.catalog.card} · {t.catalog.cardUnit}</caption>
+						<thead>
+							<tr>
+								<th scope="col">{t.catalog.cols.model}</th>
+								<th scope="col">{t.catalog.cols.caps}</th>
+								<th scope="col">{t.catalog.cols.ctx}</th>
+								<th scope="col">{t.catalog.cols.in}</th>
+								<th scope="col">{t.catalog.cols.out}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								models.map((m) => (
+									<tr data-price-row={m.id} class:list={{ "rl-flag": m.id === flagship.id }}>
+										<th scope="row" class="rl-m">
+											<span class="rl-n">
+												{m.name}
+												{m.id === flagship.id && <span class="pill rl-pill">{t.catalog.flagship}</span>}
+											</span>
+											<code class="rl-id">{m.id}</code>
+										</th>
+										<td class="rl-caps">
+											{m.caps.map((c) => (
+												<span class:list={["chip", { tee: c === "TEE" }]}>{capLabel(c, lang)}</span>
+											))}
+										</td>
+										<td class="rl-num" data-label={t.catalog.cols.ctx}>
+											{m.context || "–"}
+										</td>
+										<td class="rl-num" data-label={t.catalog.cols.in}>
+											<span data-mid={m.id} data-k="in"><i>$</i>{m.input.toFixed(2)}</span>
+										</td>
+										<td class="rl-num" data-label={t.catalog.cols.out}>
+											<span data-mid={m.id} data-k="out"><i>$</i>{m.output.toFixed(2)}</span>
+										</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+					<p class="rl-foot"><span data-model-count>{models.length}</span> {t.catalog.cardUnit}</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================== MIGRATE -->
+		<section class="ruled svc-section" id="migrate">
+			<div class="wrap split api-mg">
+				<div>
+					<div class="sec-head">
+						<h2 class="h2">{t.migrate.h2}</h2>
+						<p class="lead">{t.migrate.lead}</p>
+					</div>
+					<a class="go-link" href={DOCS_API}>{t.migrate.guide}<Icon name="arrow" /></a>
+				</div>
+				<Diff id="apidiff" class="rv" panel={t.migrate.panel} />
+			</div>
+		</section>
+
+		<!-- ========================================================== SAMPLES -->
+		<section class="ruled svc-section" id="samples">
+			<div class="wrap split api-sm">
+				<div>
+					<div class="sec-head">
+						<h2 class="h2">{t.samples.h2}</h2>
+						<p class="lead">{t.samples.lead}</p>
+					</div>
+					<ul class="rows">
+						{
+							t.samples.ways.map((w, i) => (
+								<li>
+									<span class="row-ic">
+										<Icon name={wayIcons[i] ?? "code"} />
+									</span>
+									<div>
+										<h3>{w.t}</h3>
+										<p>{w.d}</p>
+										<a class="go-link" href={DOCS_API}>
+											{w.link}
+											<Icon name="arrow" />
+										</a>
+									</div>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<CodeTabs
+					samples={samples}
+					id="apicode"
+					class="rv split-sticky api-code"
+					labels={{
+						group: t.samples.label,
+						copy: t.samples.copy,
+						copied: t.samples.copied,
+						copyCode: t.samples.copyCode,
+					}}
+				/>
+			</div>
+		</section>
+
+		<!-- ============================================================ FINAL -->
+		<section class="final">
+			<div class="final-bg" aria-hidden="true">
+				<canvas class="gl" id="finalGl"></canvas>
+				<div class="final-glow"></div>
+			</div>
+			<div class="wrap final-in">
+				<h2 class="final-h">
+					<span class="ln">{t.final.h2[0]}</span>
+					<span class="ln">{t.final.h2[1]}</span>
+				</h2>
+				<p class="final-lead">{t.final.note}</p>
+				<div class="final-cta">
+					<a class="btn btn-primary btn-lg" href="https://console.libertai.io/api-keys"
+						>{t.hero.key}<Icon name="arrow" /></a
+					>
+					<a class="btn btn-quiet btn-lg" href="https://docs.libertai.io">{t.hero.docs}</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</Shell>
+
+<script>
+	import "../../scripts/variants/std-api.ts";
+</script>

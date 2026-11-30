@@ -1,106 +1,209 @@
 ---
-import heroImage from "../assets/404/hero.webp";
-import heroImageMobile from "../assets/404/hero-mobile.png";
-import "../styles/fonts.css";
+// Not found, in the standard world: the request that failed, the nearest real
+// page when the address is a near miss, and three ways back out.
+import Shell from "../components/variants/standard/Shell.astro";
+import Icon from "../components/variants/standard/Icon.astro";
+import "../styles/standard-shared.css";
+
+const exits = [
+	{ sign: "Home", act: "Back to libertai.io", dest: "libertai.io", href: "/", icon: "home" },
+	{ sign: "Docs", act: "Read the documentation", dest: "docs.libertai.io", href: "https://docs.libertai.io", icon: "doc" },
+	{ sign: "Chat", act: "Open the private chat", dest: "chat.libertai.io", href: "https://chat.libertai.io", icon: "chat" },
+] as const;
+// the pages a near-miss address is matched against
+const routes = [
+	"/",
+	"/api",
+	"/search",
+	"/services",
+	"/fr/",
+	"/fr/api",
+	"/fr/search",
+	"/fr/services",
+	"/terms",
+	"/privacy-policy",
+	"/legal-notices",
+	"/cgv",
+	"/mentions-legales",
+	"/politique-de-confidentialite",
+	"/claim",
+];
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<link href="/favicon.ico" rel="icon" />
-		<meta content="width=device-width, initial-scale=1.0" name="viewport" />
-		<title>Page Not Found | LibertAI</title>
-		<meta name="robots" content="noindex" />
-	</head>
-	<body>
-		<section class="nf">
-			<img class="bg desktop" src={heroImage.src} alt="" />
-			<img class="bg mobile" src={heroImageMobile.src} alt="" />
-			<div class="shade"></div>
-			<div class="content">
-				<h1>404</h1>
-				<p>Lost in life's vast landscape, find freedom in the journey, where courage and self-discovery intertwine.</p>
-				<a class="home" href="/">← Back to Home</a>
+<Shell
+	lang="en"
+	title="Page not found"
+	description="This page is not part of libertai.io. Head back to the homepage, the docs, or the private chat."
+	path="/404"
+>
+	<main id="main">
+		<header class="hero sub-hero nf" id="top">
+			<div class="hero-bg" aria-hidden="true">
+				<div class="hero-grid"></div>
+				<div class="hero-glow"></div>
+				<div class="hero-fade"></div>
 			</div>
-		</section>
-	</body>
-</html>
+			<div class="wrap hero-split">
+				<div class="hero-copy">
+					<h1 class="hero-h1">Nothing lives at this address.</h1>
+					<p class="hero-sub">
+						The link you followed does not match a page on libertai.io. It may have moved, or the address has a typo.
+						The homepage, the docs and the chat are one click away.
+					</p>
+					<div class="nf-exits">
+						{
+							exits.map((d) => (
+								<a class="door" href={d.href}>
+									<span class="door-top">
+										<Icon name={d.icon} class="door-ic" />
+										<span class="door-sign">{d.sign}</span>
+									</span>
+									<span class="door-act">{d.act}</span>
+									<span class="door-foot">
+										<span class="door-dest">{d.dest}</span>
+										<Icon name={d.href.startsWith("http") ? "ext" : "arrow"} class="door-go" />
+									</span>
+								</a>
+							))
+						}
+					</div>
+				</div>
+
+				<div class="inst-wrap">
+					<div class="inst nf-req">
+						<div class="inst-bar">
+							<span class="inst-title"><Icon name="terminal" />Request</span>
+							<span class="inst-state nf-state"><span class="nf-dot" aria-hidden="true"></span>404 · Not found</span>
+						</div>
+						<div class="inst-body">
+							<pre class="nf-log"><span class="nf-m">GET</span> <span class="nf-path" data-path>/this-page</span>
+<span class="nf-k">host</span>   libertai.io
+<span class="nf-k">status</span> <span class="nf-code">404 Not Found</span></pre>
+							<div class="nf-hint" data-hint hidden>
+								<span>Did you mean</span>
+								<a class="go-link" href="/" data-hint-link>/<Icon name="arrow" /></a>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+	</main>
+</Shell>
+
+<script is:inline define:vars={{ routes }}>
+	// show the address that failed, and offer the closest real page when it is a near miss
+	(() => {
+		const path = decodeURI(location.pathname).replace(/\/+$/, "") || "/";
+		const el = document.querySelector("[data-path]");
+		if (el) el.textContent = path.length > 48 ? `${path.slice(0, 47)}…` : path;
+		const dist = (a, b) => {
+			const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+			for (let i = 1; i <= a.length; i++) {
+				let prev = d[0];
+				d[0] = i;
+				for (let j = 1; j <= b.length; j++) {
+					const tmp = d[j];
+					d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+					prev = tmp;
+				}
+			}
+			return d[b.length];
+		};
+		const p = path.toLowerCase();
+		let best = null;
+		for (const r of routes) {
+			const s = dist(p, r.replace(/\/$/, "") || "/");
+			if (!best || s < best.s) best = { r, s };
+		}
+		if (!best || best.s > Math.max(2, Math.floor(p.length / 3))) return;
+		const hint = document.querySelector("[data-hint]");
+		const link = document.querySelector("[data-hint-link]");
+		if (!hint || !link) return;
+		link.href = best.r;
+		link.firstChild.textContent = best.r;
+		hint.hidden = false;
+	})();
+</script>
 
 <style>
-	:root {
-		color-scheme: dark;
-	}
-	* {
-		margin: 0;
-		box-sizing: border-box;
-	}
-	body {
-		background: #0e0f18;
-		color: #fff;
-		font-family: "Satoshi", "Inter", system-ui, sans-serif;
-	}
 	.nf {
-		position: relative;
-		min-height: 100vh;
+		min-height: calc(100svh - 1px);
 		display: flex;
 		align-items: center;
-		overflow: hidden;
 	}
-	.bg {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
+	.nf .hero-h1 {
+		max-width: 11em;
 	}
-	.bg.mobile {
+	.nf-exits {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 12px;
+		margin-top: 40px;
+		max-width: 640px;
+	}
+	.nf-log {
+		margin: 0;
+		padding: 18px 18px 20px;
+		border-radius: 12px;
+		background: rgba(0, 0, 0, 0.35);
+		box-shadow: inset 0 0 0 1px var(--line);
+		overflow-x: auto;
+		font: 14px/1.9 var(--mono);
+		color: var(--fg-2);
+	}
+	.nf-m {
+		color: #8fd6ff;
+	}
+	.nf-path {
+		color: var(--fg);
+	}
+	.nf-k {
+		color: var(--fg-4);
+	}
+	.nf-code {
+		color: var(--red);
+	}
+	.nf-state {
+		color: #ffc2cf;
+	}
+	/* a broken link reads as a square, the live dot reads as a circle */
+	.nf-dot {
+		width: 7px;
+		height: 7px;
+		border-radius: 2px;
+		background: var(--red);
+		box-shadow: 0 0 10px rgba(255, 107, 136, 0.6);
+	}
+	.nf-hint {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 10px;
+		margin-top: 16px;
+		padding: 14px 16px;
+		border-radius: 12px;
+		border: 1px solid rgba(124, 92, 255, 0.3);
+		background: rgba(124, 92, 255, 0.08);
+		font-size: 14px;
+		color: var(--fg-2);
+	}
+	.nf-hint[hidden] {
 		display: none;
 	}
-	.shade {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(to right, #0e0f18 15%, transparent 75%);
+	.nf-hint .go-link {
+		margin: 0;
+		font-family: var(--mono);
+		font-size: 14px;
 	}
-	.content {
-		position: relative;
-		z-index: 1;
-		width: min(1200px, 100%);
-		margin: 0 auto;
-		padding: 0 24px;
-	}
-	h1 {
-		font-size: clamp(72px, 12vw, 128px);
-		font-weight: 700;
-		line-height: 1.1;
-	}
-	p {
-		max-width: 32rem;
-		font-size: 18px;
-		line-height: 1.6;
-		margin: 24px 0 32px;
-	}
-	.home {
-		display: inline-block;
-		color: #fff;
-		text-decoration: none;
-		border: 1px solid rgba(255, 255, 255, 0.4);
-		border-radius: 999px;
-		padding: 12px 24px;
-		transition: border-color 0.2s;
-	}
-	.home:hover {
-		border-color: #fff;
-	}
-	@media (max-width: 768px) {
-		.bg.desktop {
-			display: none;
+	@media (max-width: 1024px) {
+		.nf {
+			min-height: 0;
 		}
-		.bg.mobile {
-			display: block;
-		}
-		.shade {
-			background: linear-gradient(to bottom, transparent 0%, #0e0f18 100%);
+	}
+	@media (max-width: 640px) {
+		.nf-exits {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 </style>

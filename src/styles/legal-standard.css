@@ -1,0 +1,182 @@
+/* Legal documents, in the standard world. The page files carry semantic
+   headings, paragraphs and lists; this is the reading layer only. */
+
+.lp-head {
+	padding: clamp(120px, 14vw, 176px) 0 40px;
+	border-bottom: 1px solid var(--line);
+}
+.lp-title {
+	margin: 0;
+	max-width: 20ch;
+	font-size: clamp(38px, 5.2vw, 66px);
+	font-weight: 620;
+	line-height: 1.02;
+	letter-spacing: -0.045em;
+	color: var(--fg);
+	text-wrap: balance;
+}
+.lp-meta {
+	margin-top: 18px;
+	font-size: 14px;
+	color: var(--fg-4);
+}
+.lp-meta p {
+	margin: 0;
+}
+.lp-grid {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 760px);
+	gap: clamp(32px, 6vw, 64px);
+	align-items: start;
+	padding-block: 56px 120px;
+}
+.lp-side {
+	position: sticky;
+	top: 96px;
+}
+.lp-toc {
+	padding: 14px 16px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.018);
+}
+.lp-toc summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	cursor: pointer;
+	list-style: none;
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--fg-4);
+}
+.lp-toc summary::-webkit-details-marker {
+	display: none;
+}
+.lp-chev {
+	width: 16px;
+	height: 16px;
+	color: var(--fg-4);
+	transition: transform 0.25s var(--ease);
+}
+.lp-toc[open] .lp-chev {
+	transform: rotate(180deg);
+}
+.lp-toc-list {
+	display: grid;
+	gap: 2px;
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--line);
+}
+.lp-toc-list a {
+	display: block;
+	padding: 5px 0;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--fg-3);
+	text-decoration: none;
+}
+.lp-toc-list a:hover {
+	color: var(--fg);
+}
+
+.lp-doc {
+	max-width: 760px;
+	color: var(--fg-3);
+}
+.lp-doc > :first-child {
+	margin-top: 0;
+}
+.lp-doc h2 {
+	margin: 48px 0 14px;
+	scroll-margin-top: 96px;
+	font-size: clamp(22px, 2.4vw, 28px);
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.025em;
+	color: var(--fg);
+}
+.lp-doc h3 {
+	margin: 30px 0 10px;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.015em;
+	color: var(--fg);
+}
+.lp-doc p,
+.lp-doc li {
+	font-size: 15px;
+	line-height: 1.75;
+}
+.lp-doc p {
+	margin: 0 0 16px;
+}
+.lp-doc ul,
+.lp-doc ol {
+	margin: 0 0 18px;
+	padding-left: 22px;
+}
+.lp-doc li {
+	margin: 6px 0;
+}
+.lp-doc a {
+	color: var(--fg);
+	text-decoration: underline;
+	text-decoration-color: var(--line-3);
+	text-underline-offset: 3px;
+}
+.lp-doc a:hover {
+	text-decoration-color: var(--violet);
+}
+.lp-doc strong {
+	font-weight: 600;
+	color: var(--fg);
+}
+.lp-doc .note {
+	margin: 22px 0;
+	padding: 18px 20px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.02);
+}
+.lp-doc .note p:last-child {
+	margin-bottom: 0;
+}
+.lp-doc hr {
+	margin: 34px 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+.lp-doc table {
+	width: 100%;
+	margin: 20px 0 24px;
+	border-collapse: collapse;
+	font-size: 14px;
+}
+.lp-doc th,
+.lp-doc td {
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--line);
+	text-align: left;
+	vertical-align: top;
+}
+.lp-doc th {
+	font-weight: 600;
+	color: var(--fg);
+}
+.lp-doc td {
+	color: var(--fg-3);
+}
+
+@media (max-width: 900px) {
+	.lp-grid {
+		grid-template-columns: 1fr;
+	}
+	.lp-side {
+		position: static;
+	}
+}

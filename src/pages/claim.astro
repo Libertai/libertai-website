@@ -1,208 +1,285 @@
 ---
-import Base from "../layouts/Base.astro";
-import Nav from "../components/Nav.astro";
-import Footer from "../components/Footer.astro";
-import AlephLogo from "../components/AlephLogo.astro";
-import "../styles/claim.css";
-
 // Event page behind the booth QR code (/claim?e=<code>). The static HTML is the
 // default offer; scripts/claim.ts carries the code into the console link and
-// adjusts the card to the campaign's live status. Not in the nav or sitemap.
+// adjusts the offer to the campaign's live status. Not in the nav or sitemap.
+import Shell from "../components/variants/standard/Shell.astro";
+import Icon from "../components/variants/standard/Icon.astro";
+import Diff from "../components/variants/standard/Diff.astro";
+import AlephLogo from "../components/AlephLogo.astro";
+import "../styles/standard-shared.css";
+import "../styles/claim-standard.css";
+
 const CLAIM_URL = "https://console.libertai.io/claim";
+const items = [
+	{
+		brand: "LibertAI",
+		amount: "libertai",
+		title: "The private inference API.",
+		desc: "A drop-in, OpenAI-compatible endpoint for the leading open models, running on a decentralized network.",
+		bullets: [
+			"Keep your SDK, change one line",
+			"No logs, no training on your data",
+			"Open models: DeepSeek, GLM, Qwen, Gemma, Hermes and more",
+			"Function calling and JSON output for your agent frameworks",
+		],
+		href: "/api",
+		cta: "Explore the API",
+	},
+	{
+		brand: "Aleph Cloud",
+		amount: "aleph",
+		title: "The decentralized cloud.",
+		desc: "Host your agents on Aleph Cloud, the distributed network LibertAI runs on.",
+		bullets: [
+			"VPS instances with full root access via SSH",
+			"GPU instances for AI inference, ML training and rendering",
+			"Confidential VMs with enhanced privacy features",
+			"Sent to the Ethereum/Base or Solana wallet you add",
+		],
+		href: "https://aleph.cloud",
+		cta: "Explore Aleph Cloud",
+	},
+] as const;
+const steps = [
+	{ t: "Sign in", d: "With your email and a 6-digit code, or with GitHub." },
+	{
+		t: "Add a wallet, if you like",
+		d: "An Ethereum/Base or Solana address receives the Aleph Cloud credits. You can add it later.",
+	},
+	{
+		t: "Get an API key and build",
+		d: "Your LibertAI credits land on your account right away. Create a key and point your client here.",
+	},
+];
+const privacy = [
+	{ icon: "trash", t: "Nothing stored", d: "Requests are processed and forgotten." },
+	{
+		icon: "spark",
+		t: "Nothing trained on you",
+		d: "Your prompts never become weights, and are never used to train, tune or evaluate any model.",
+	},
+	{
+		icon: "shield",
+		t: "No blind trust",
+		d: "Sensitive workloads run in Trusted Execution Environments with remote attestation.",
+	},
+] as const;
 ---
 
-<Base
+<Shell
+	lang="en"
 	title="Claim your event credits"
 	description="$20 of LibertAI credits and $20 of Aleph Cloud credits to build private AI agents. Scan the QR code at our booth to claim."
 	path="/claim"
 >
-	<meta slot="head" name="robots" content="noindex" />
-	<Nav />
+	<Fragment slot="head"><meta name="robots" content="noindex" /></Fragment>
 
-	<!-- HERO -->
-	<header class="hero" id="top">
-		<div class="wrap">
-			<div class="grid">
-				<div class="copy">
-					<div class="hero-fade duo" style="--d:60ms">
-						<span class="lt">Libert<span class="ai">AI</span></span><span class="x" aria-label="and">×</span><AlephLogo
-							class="al"
-						/>
-					</div>
-					<h1 class="hero-fade" style="--d:160ms">Free credits for <span class="enc">private</span> agents.</h1>
-				</div>
-				<p class="hero-fade sub" style="--d:260ms">
-					LibertAI's <b>private, OpenAI-compatible</b> inference API for the leading open models, plus <b>Aleph Cloud</b
-					> compute to host your agents. No logs, no training on your data.
-				</p>
-
-				<div class="hero-fade bill" id="offer" style="--d:340ms">
-					<div class="top">
-						<span class="name" data-event-name>Event credits</span>
-						<span class="on" data-status hidden><span class="dot"></span><span data-status-text></span></span>
-					</div>
-					<div class="stats">
-						<div class="s">
-							<div class="num"><i>$</i><span data-amt="libertai">20</span></div><div class="lb">LibertAI credits</div><p
-							>
-								Private inference API
-							</p>
-						</div>
-						<div class="s">
-							<div class="num"><i>$</i><span data-amt="aleph">20</span></div><div class="lb">Aleph Cloud credits</div><p
-							>
-								Compute for agents
-							</p>
-						</div>
-					</div>
-					<div class="cta">
-						<div class="msg" data-msg hidden><h4 data-msg-title></h4><p data-msg-text></p></div>
-						<div class="acts">
-							<a class="go2" href={CLAIM_URL} data-primary
-								><span data-label>Claim your credits</span> <span aria-hidden="true">&rarr;</span></a
-							>
-							<a class="doc" href="#how" data-secondary>How it works</a>
-						</div>
-						<div class="fine" data-fine>Valid <span data-days>60</span> days · No card · No KYC</div>
-					</div>
-				</div>
+	<main id="main">
+		<!-- ============================================================= HERO -->
+		<header class="hero sub-hero" id="top">
+			<div class="hero-bg" aria-hidden="true">
+				<div class="hero-grid"></div>
+				<div class="hero-glow"></div>
+				<div class="hero-fade"></div>
 			</div>
-		</div>
-	</header>
-
-	<!-- WHAT YOU GET -->
-	<section class="blk" id="get">
-		<div class="wrap">
-			<div class="reveal head"><span class="mono">( 01 ) · What you get</span></div>
-			<div class="reveal mhead">
-				<h2 class="big">Inference and compute<br class="dbr" /> for your agents.</h2>
-				<p class="lead">One balance for the models your agents call, one for the machines they run on.</p>
-			</div>
-			<div class="prods">
-				<article class="prod reveal">
-					<div class="ph">
-						<span class="brand">Libert<span class="ai">AI</span></span><span class="amt"
-							>$<span data-amt="libertai">20</span> credits</span
+			<div class="wrap hero-split">
+				<div class="hero-copy">
+					<h1 class="hero-h1"><span class="ln">Free credits for</span> <span class="ln">private agents.</span></h1>
+					<p class="hero-sub">
+						LibertAI's <b>private, OpenAI-compatible</b> inference API for the leading open models, plus <b>Aleph Cloud</b> compute to host your agents. No logs, no training on your data.
+					</p>
+					<div class="hero-cta">
+						<a class="btn btn-primary btn-lg" href={CLAIM_URL} data-primary
+							><span data-label>Claim your credits</span><Icon name="arrow" /></a
 						>
+						<a class="btn btn-quiet btn-lg" href="#how" data-secondary>How it works</a>
 					</div>
-					<h3>The private inference API.</h3>
-					<p>A drop-in, OpenAI-compatible endpoint for the leading open models, running on a decentralized network.</p>
-					<ul>
-						<li>Keep your SDK, change one line</li>
-						<li>No logs, no training on your data</li>
-						<li>Open models: Qwen, Gemma, DeepSeek, Hermes and more</li>
-						<li>Function calling and JSON output for your agent frameworks</li>
-					</ul>
-					<a class="more" href="/api">Explore the API</a>
-				</article>
-				<article class="prod reveal">
-					<div class="ph">
-						<AlephLogo class="al" /><span class="amt">$<span data-amt="aleph">20</span> credits</span>
-					</div>
-					<h3>The decentralized cloud.</h3>
-					<p>Host your agents on Aleph Cloud, the distributed network LibertAI runs on.</p>
-					<ul>
-						<li>VPS instances with full root access via SSH</li>
-						<li>GPU instances for AI inference, ML training and rendering</li>
-						<li>Confidential VMs with enhanced privacy features</li>
-						<li>Sent to the Ethereum/Base or Solana wallet you add</li>
-					</ul>
-					<a class="more" href="https://aleph.cloud" target="_blank" rel="noopener">Explore Aleph Cloud</a>
-				</article>
-			</div>
-		</div>
-	</section>
+				</div>
 
-	<!-- HOW IT WORKS -->
-	<section class="blk" id="how">
-		<div class="wrap">
-			<div class="reveal head"><span class="mono">( 02 ) · How it works</span></div>
-			<div class="mig">
+				<div class="inst-wrap">
+					<div class="inst claim-offer" id="offer">
+						<div class="inst-bar">
+							<span class="inst-title"><Icon name="gift" /><span data-event-name>Event credits</span></span>
+							<span class="inst-state claim-status" data-status hidden
+								><span class="st-dot" aria-hidden="true"></span><span data-status-text></span></span
+							>
+						</div>
+						<div class="inst-body">
+							<div class="claim-cards">
+								<div class="ccard claim-card">
+									<span class="ccard-sheen" aria-hidden="true"></span>
+									<div class="ccard-top">
+										<span class="ccard-brand">Libert<i>AI</i></span>
+										<span class="ccard-chip" aria-hidden="true"></span>
+									</div>
+									<span class="ccard-amt"><i>$</i><span data-amt="libertai">20</span></span>
+									<div class="ccard-foot"><span>Inference credits</span></div>
+								</div>
+								<div class="ccard claim-card claim-card-aleph">
+									<span class="ccard-sheen" aria-hidden="true"></span>
+									<div class="ccard-top">
+										<span class="ccard-brand claim-aleph"><AlephLogo /></span>
+										<span class="ccard-chip" aria-hidden="true"></span>
+									</div>
+									<span class="ccard-amt"><i>$</i><span data-amt="aleph">20</span></span>
+									<div class="ccard-foot"><span>Compute credits</span></div>
+								</div>
+							</div>
+							<div class="claim-msg" data-msg hidden>
+								<p class="claim-msg-t" data-msg-title></p>
+								<p data-msg-text></p>
+							</div>
+						</div>
+						<div class="inst-foot" data-fine>
+							<div class="ro">
+								<span class="ro-k">Valid for</span>
+								<span class="ro-v"><span data-days>60</span><small>days</small></span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">Card</span>
+								<span class="ro-v">Not needed</span>
+							</div>
+							<div class="ro">
+								<span class="ro-k">KYC</span>
+								<span class="ro-v">None</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<!-- ======================================================== WHAT -->
+		<section class="ruled svc-section" id="get">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2">Inference and compute for your agents.</h2>
+					<p class="lead">One balance for the models your agents call, one for the machines they run on.</p>
+				</div>
+				<div class="claim-grid">
+					{
+						items.map((item, i) => (
+							<article class="card spot claim-prod rv" style={`--rd:${i * 80}ms`}>
+								<div class="claim-prod-top">
+									<span class="claim-brand">{item.brand}</span>
+									<span class="pill">
+										<span>
+											$<span data-amt={item.amount}>20</span> credits
+										</span>
+									</span>
+								</div>
+								<h3>{item.title}</h3>
+								<p>{item.desc}</p>
+								<ul>
+									{item.bullets.map((b) => (
+										<li>
+											<Icon name="check" />
+											{b}
+										</li>
+									))}
+								</ul>
+								<a
+									class="go-link"
+									href={item.href}
+									target={item.href.startsWith("http") ? "_blank" : undefined}
+									rel={item.href.startsWith("http") ? "noopener" : undefined}
+								>
+									{item.cta}
+									<Icon name={item.href.startsWith("http") ? "ext" : "arrow"} />
+								</a>
+							</article>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<!-- ========================================================= HOW -->
+		<section class="ruled svc-section" id="how">
+			<div class="wrap split">
 				<div>
-					<div class="reveal">
-						<h2 class="big">Three steps,<br />then build.</h2>
-						<p class="lead" style="margin-bottom:36px">
-							Claim from your phone now, write the code later. The API is OpenAI-compatible, so your agent only needs a
-							new address.
+					<div class="sec-head">
+						<h2 class="h2">Three steps, then build.</h2>
+						<p class="lead">
+							Claim from your phone now, write the code later. The API is OpenAI-compatible, so your agent only needs a new
+							address.
 						</p>
 					</div>
-					<div class="steps">
-						<div class="s reveal">
-							<span class="i">01</span><div>
-								<h3>Sign in</h3>
-								<p>With your email and a 6-digit code, or with GitHub.</p>
-							</div>
-						</div>
-						<div class="s reveal">
-							<span class="i">02</span><div>
-								<h3>Add a wallet, if you like</h3>
-								<p>An Ethereum/Base or Solana address receives the Aleph Cloud credits. You can add it later.</p>
-							</div>
-						</div>
-						<div class="s reveal">
-							<span class="i">03</span><div>
-								<h3>Get an API key and build</h3>
-								<p>Your LibertAI credits land on your account right away. Create a key and point your client here.</p>
-							</div>
-						</div>
-					</div>
+					<ol class="claim-steps">
+						{
+							steps.map((s, i) => (
+								<li>
+									<span class="claim-step-n" aria-hidden="true">
+										{i + 1}
+									</span>
+									<div>
+										<h3>{s.t}</h3>
+										<p>{s.d}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
 				</div>
-				<div class="reveal codep">
-					<header><span>THE ENTIRE MIGRATION</span><span style="color:#6d737a">diff</span></header>
-					<pre><span class="del">- base_url="https://api.openai.com/v1"</span>
-<span class="add"><span class="pl">+ </span>base_url="https://api.libertai.io/v1"</span></pre>
-					<footer>
-						<a href="https://docs.libertai.io/quickstart.html" target="_blank" rel="noopener">Quickstart →</a>
-					</footer>
-				</div>
+				<Diff
+					id="claimdiff"
+					class="rv"
+					panel="The entire migration"
+					guide={{ label: "Quickstart", href: "https://docs.libertai.io/quickstart.html" }}
+				/>
 			</div>
-		</div>
-	</section>
+		</section>
 
-	<!-- PRIVACY -->
-	<section class="blk" id="privacy">
-		<div class="wrap">
-			<div class="proof reveal">
-				<div class="head" style="margin-bottom:14px">
-					<span class="mono" style="color:#6d737a">( 03 ) · Why private</span>
+		<!-- ======================================================== PRIVACY -->
+		<section class="ruled svc-section" id="privacy">
+			<div class="wrap split">
+				<div class="sec-head">
+					<h2 class="h2">Private by proof.</h2>
+					<p class="lead">
+						Most providers ask you to trust a policy. LibertAI is built so there's nothing to trust, on decentralized
+						compute from Aleph Cloud.
+					</p>
+					<a class="go-link" href="/#privacy">See how verification works<Icon name="arrow" /></a>
 				</div>
-				<h2 class="big">Private by proof.</h2>
-				<p class="lead">Most providers ask you to trust a policy. LibertAI is built so there's nothing to trust.</p>
-				<div class="pts">
-					<div class="pt">
-						<span class="pmk">✓</span><h4>Nothing stored</h4><p>Requests are processed and forgotten.</p>
-					</div>
-					<div class="pt">
-						<span class="pmk">✓</span><h4>Nothing trained on you</h4><p>
-							Your prompts never become weights, and are never used to train, tune or evaluate any model.
-						</p>
-					</div>
-					<div class="pt">
-						<span class="pmk">✓</span><h4>No blind trust</h4><p>
-							Sensitive workloads run in Trusted Execution Environments with remote attestation.
-						</p>
-					</div>
-				</div>
+				<ul class="rows">
+					{
+						privacy.map((p) => (
+							<li>
+								<span class="row-ic">
+									<Icon name={p.icon} />
+								</span>
+								<div>
+									<h3>{p.t}</h3>
+									<p>{p.d}</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
 			</div>
-		</div>
-	</section>
+		</section>
 
-	<!-- FINAL -->
-	<section class="blk">
-		<div class="wrap">
-			<div class="final reveal">
-				<h2>Build private<br />agents.</h2>
-				<div class="ctas">
-					<a class="btn" href={CLAIM_URL} data-primary><span data-label>Claim your credits</span></a>
-				</div>
-				<div class="note">LibertAI × Aleph Cloud</div>
+		<!-- ========================================================= FINAL -->
+		<section class="final">
+			<div class="final-bg" aria-hidden="true">
+				<canvas class="gl" id="finalGl"></canvas>
+				<div class="final-glow"></div>
 			</div>
-		</div>
-	</section>
+			<div class="wrap final-in">
+				<h2 class="final-h"><span class="ln">Build private</span><span class="ln">agents.</span></h2>
+				<p class="final-lead">Your credits are waiting. Claim them, create a key, and point your agent at LibertAI.</p>
+				<div class="final-cta">
+					<a class="btn btn-primary btn-lg" href={CLAIM_URL} data-primary
+						><span data-label>Claim your credits</span><Icon name="arrow" /></a
+					>
+					<a class="btn btn-quiet btn-lg" href="https://docs.libertai.io/quickstart.html">Read the quickstart</a>
+				</div>
+				<p class="final-note">LibertAI × Aleph Cloud</p>
+			</div>
+		</section>
+	</main>
+</Shell>
 
-	<!-- FOOTER -->
-	<Footer lang="en" />
-	<script>
-		import "../scripts/claim.ts";
-	</script>
-</Base>
+<script>
+	import "../scripts/claim.ts";
+</script>

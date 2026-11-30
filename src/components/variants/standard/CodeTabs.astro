@@ -1,0 +1,55 @@
+---
+// A tabbed code card with a copy button. The page engine (standard.ts) wires
+// every [data-tabs] box: arrow keys move between tabs, copy takes the active pane.
+import Icon from "./Icon.astro";
+import type { Sample } from "../../../lib/code.ts";
+
+interface Props {
+	samples: Sample[];
+	/** prefix for the tab and panel ids, unique per page */
+	id: string;
+	labels: { group: string; copy: string; copied: string; copyCode: string };
+	class?: string;
+	style?: string;
+}
+const { samples, id, labels, class: cls, style } = Astro.props;
+---
+
+<div class:list={["code", "card", "spot", cls]} style={style} data-tabs>
+	<div class="code-bar">
+		<div class="tabs" role="tablist" aria-label={labels.group}>
+			{
+				samples.map((s, i) => (
+					<button
+						class="tab"
+						type="button"
+						role="tab"
+						id={`${id}-t-${s.id}`}
+						aria-controls={`${id}-p-${s.id}`}
+						aria-selected={i === 0 ? "true" : "false"}
+					>
+						{s.label}
+					</button>
+				))
+			}
+		</div>
+		<button class="copy" type="button" data-copy data-copied={labels.copied} aria-label={labels.copyCode}
+			><Icon name="copy" /><span>{labels.copy}</span></button
+		>
+	</div>
+	{
+		samples.map((s, i) => (
+			<div
+				class="code-pane"
+				role="tabpanel"
+				id={`${id}-p-${s.id}`}
+				aria-labelledby={`${id}-t-${s.id}`}
+				data-active={i === 0 ? "" : undefined}
+			>
+				<span class="code-file">{s.file}</span>
+				{/* prettier-ignore */}
+				<pre tabindex="0"><code set:html={s.html} /></pre>
+			</div>
+		))
+	}
+</div>

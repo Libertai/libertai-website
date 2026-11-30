@@ -1,0 +1,39 @@
+---
+// The site's one icon set: authored on a 24px grid, one 1.6px stroke, square caps.
+// Every pictogram on the site comes from here so the line weight never drifts.
+interface Props {
+	name: keyof typeof paths;
+	class?: string;
+	label?: string;
+}
+const paths = {
+	arrow: "M4 12h15M13 6l6 6-6 6",
+	ext: "M7 17 17 7M9 7h8v8",
+	check: "M4.5 12.5l4.5 4.5 10.5-11",
+	cross: "M6 6l12 12M18 6 6 18",
+	plus: "M12 5v14M5 12h14",
+	key: "M14.5 9.5a4 4 0 1 1-1.2 2.9L6 19.7 4.3 18M8 17.7l2 2M10.4 15.3l1.8 1.8M15.5 8.5h.01",
+	chat: "M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5",
+	agents: "M7 7h10v10H7zM12 3v4M12 17v4M3 12h4M17 12h4M10 10.5h.01M14 10.5h.01M10 14h4",
+	terminal: "M3.5 5h17v14h-17zM7 10l3 2.5L7 15M12.5 15H17",
+	search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3 20 20",
+	building: "M4 20V6l8-3v17M12 9h8v11M7 8h2M7 11.5h2M7 15h2M15 12.5h2M15 16h2M2.5 20h19",
+	seal: "M12 3l2.2 1.8 2.8-.4 1 2.6 2.6 1-.4 2.8L21 13l-1.8 2.2.4 2.8-2.6 1-1 2.6-2.8-.4L12 23l-2.2-1.8-2.8.4-1-2.6-2.6-1 .4-2.8L2 13l1.8-2.2-.4-2.8 2.6-1 1-2.6 2.8.4zM8.5 12.5l2.5 2.5 4.5-5",
+	door: "M5 21V3h14v18M12 3v18M10 12h.01M14 12h.01M3 21h18",
+	chip: "M7 7h10v10H7zM10 10h4v4h-4zM9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4",
+} as const;
+const { name, class: cls, label } = Astro.props;
+---
+
+<svg
+	class={cls}
+	viewBox="0 0 24 24"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="1.6"
+	stroke-linecap="square"
+	stroke-linejoin="miter"
+	aria-hidden={label ? undefined : "true"}
+	role={label ? "img" : undefined}
+	aria-label={label}><path d={paths[name]}></path></svg
+>

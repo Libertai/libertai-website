@@ -1,0 +1,266 @@
+---
+// The standard world's chrome: head, nav, footer and the page engine. Every
+// page in the world renders through this one component, the homepage included,
+// so the navigation and footer cannot drift apart between pages.
+import Site from "../../../layouts/Site.astro";
+import Icon from "./Icon.astro";
+import { home } from "../../../i18n/home.ts";
+import { loadAttestation, VERIFYING_URL } from "../../../lib/attestation.ts";
+import "./standard.css";
+
+interface Props {
+	lang: "en" | "fr";
+	title: string;
+	description: string;
+	path: string;
+	/** the same page in the other language; pages without a translation leave it out */
+	alt?: string;
+	/** which top-level destination this page belongs to */
+	active?: "services" | "api" | "search" | null;
+	/** the homepage: section links scroll in place and light up as they pass */
+	onHome?: boolean;
+}
+const { lang, title, description, path, alt, active = null, onHome = false } = Astro.props;
+const fr = lang === "fr";
+// with no translation, the language switch leads to the other language's homepage
+const other = alt ?? (fr ? "/" : "/fr/");
+
+const S = home[lang]({ flagship: "", teeList: "", teeModel: "", saving: 0 }).site;
+const N = S.nav;
+const F = S.footer;
+const att = await loadAttestation();
+const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+
+const home_ = fr ? "/fr/" : "/";
+const local = (p: string) => (fr ? `/fr${p}` : p);
+/** a homepage section: an in-page anchor on the homepage, a deep link elsewhere */
+const sec = (id: string) => ({ href: onHome ? `#${id}` : `${home_}#${id}`, sec: onHome ? id : undefined });
+
+const products = [
+	{ k: "chat", icon: "chat", href: "https://chat.libertai.io", ...N.items.chat },
+	{ k: "api", icon: "code", href: local("/api"), ...N.items.api },
+	{ k: "agents", icon: "agents", href: "https://liberclaw.ai", ...N.items.agents },
+	{ k: "code", icon: "terminal", href: "https://code.libertai.io", ...N.items.code },
+	{ k: "search", icon: "search", href: local("/search"), ...N.items.search },
+] as const;
+const productActive = active === "api" || active === "search";
+
+const navLinks = [
+	{ label: N.models, ...sec("models") },
+	{ label: N.pricing, ...sec("pricing") },
+	{ label: N.privacy, ...sec("privacy") },
+	{ label: N.network, ...sec("network") },
+	{ label: N.companies, href: local("/services"), sec: undefined, current: active === "services" },
+	{ label: N.docs, href: "https://docs.libertai.io", sec: undefined, current: false },
+];
+
+const footCols = [
+	{
+		title: N.products,
+		links: products.map((p) => ({ label: p.n, href: p.href })),
+	},
+	{
+		title: F.platform,
+		links: [
+			{ label: F.models, href: sec("models").href },
+			{ label: F.pricing, href: sec("pricing").href },
+			{ label: N.privacy, href: sec("privacy").href },
+			{ label: N.network, href: sec("network").href },
+			{ label: F.companies, href: local("/services") },
+		],
+	},
+	{
+		title: F.resources,
+		links: [
+			{ label: "Docs", href: "https://docs.libertai.io" },
+			{ label: F.trust, href: "https://docs.libertai.io/concepts/trust-model.html" },
+			{ label: F.credits, href: sec("credits").href },
+			{ label: "Blog", href: "https://blog.libertai.io" },
+			{ label: "Litepaper", href: "/litepaper.pdf" },
+			{ label: F.contact, href: "mailto:contact@libertai.io" },
+		],
+	},
+	{
+		title: F.community,
+		links: [
+			{ label: "Aleph Cloud", href: "https://aleph.cloud" },
+			{ label: "GitHub", href: "https://github.com/libertai" },
+			{ label: "X", href: "https://x.com/Libertai_DAI" },
+			{ label: "Telegram", href: "https://t.me/libertai" },
+			{ label: "LinkedIn", href: "https://linkedin.com/company/libertai" },
+		],
+	},
+];
+const year = new Date().getFullYear();
+// LibertAI's own apps open in the same tab, so the back button returns here;
+// other sites open in a new one
+const OWN = /^https:\/\/([a-z0-9-]+\.)*(libertai\.io|liberclaw\.ai)(\/|$)/;
+const isExt = (href: string) => href.startsWith("http") && !OWN.test(href);
+const extAttrs = (href: string) => (isExt(href) ? { target: "_blank", rel: "noopener" } : {});
+const langAttrs = { hreflang: fr ? "en" : "fr", lang: fr ? "en" : "fr" };
+---
+
+<Site title={title} description={description} path={path} lang={lang} alt={alt} bodyClass="std" themeColor="#0A0A0B">
+	<Fragment slot="head">
+		<link rel="preload" href="/fonts/v/standard/geist.woff2" as="font" type="font/woff2" crossorigin />
+		<slot name="head" />
+	</Fragment>
+
+	<a class="skip" href="#main">{S.skip}</a>
+
+	<nav class="nav" id="nav" aria-label="Primary">
+		<div class="wrap nav-in">
+			<a class="brand" href={home_} aria-label="LibertAI">Libert<i>AI</i></a>
+			<ul class="nav-links">
+				<li class="nav-dd" data-dd>
+					<button
+						class="nav-dd-btn"
+						type="button"
+						aria-expanded="false"
+						aria-controls="nav-products"
+						data-current={productActive ? "" : undefined}
+					>
+						{N.products}<Icon name="chevron" />
+					</button>
+					<div class="nav-panel" id="nav-products">
+						<div class="np-in">
+							<ul class="np-list">
+								{
+									products.map((p) => (
+										<li>
+											<a
+												class="np-item"
+												href={p.href}
+												aria-current={active === p.k ? "page" : undefined}
+												{...extAttrs(p.href)}
+											>
+												<span class="np-ic">
+													<Icon name={p.icon} />
+												</span>
+												<span class="np-t">
+													<b>{p.n}</b>
+													<span>{p.d}</span>
+												</span>
+												<Icon name={p.href.startsWith("http") ? "ext" : "arrow"} class="np-go" />
+											</a>
+										</li>
+									))
+								}
+							</ul>
+							<a class="np-proof" href={VERIFYING_URL} target="_blank" rel="noopener">
+								<span class="np-proof-ic"><Icon name="shield" /></span>
+								<b>{N.proof.t}</b>
+								<span class="np-proof-d">{N.proof.d}</span>
+								<span class="np-hash mono" data-live-measure-short>{short(att.measurement)}</span>
+								<span class="np-proof-go">{N.proof.verify}<Icon name="ext" /></span>
+							</a>
+						</div>
+					</div>
+				</li>
+				{
+					navLinks.map((l) => (
+						<li>
+							<a
+								href={l.href}
+								data-sec={l.sec}
+								aria-current={l.current ? "page" : undefined}
+								{...extAttrs(l.href)}
+							>
+								{l.label}
+							</a>
+						</li>
+					))
+				}
+				<li class="nav-ind" aria-hidden="true"></li>
+			</ul>
+			<div class="nav-cta">
+				<a class="nav-lang" href={other} {...langAttrs} aria-label={N.otherLabel}>{N.other}</a>
+				<a class="btn btn-quiet sm" href="https://chat.libertai.io">{N.chat}</a>
+				<a class="btn btn-primary sm" href="https://console.libertai.io">{N.key}</a>
+			</div>
+			<details class="nav-menu">
+				<summary aria-label={N.menu}><span class="burger" aria-hidden="true"><i></i><i></i></span></summary>
+				<div class="nav-sheet">
+					<div class="ns-in">
+						<p class="ns-h">{N.products}</p>
+						<ul class="ns-products">
+							{
+								products.map((p) => (
+									<li>
+										<a href={p.href} aria-current={active === p.k ? "page" : undefined} {...extAttrs(p.href)}>
+											<span class="np-ic">
+												<Icon name={p.icon} />
+											</span>
+											<span class="np-t">
+												<b>{p.n}</b>
+												<span>{p.d}</span>
+											</span>
+										</a>
+									</li>
+								))
+							}
+						</ul>
+						<p class="ns-h">{N.explore}</p>
+						<ul class="ns-links">
+							{
+								navLinks.map((l) => (
+									<li>
+										<a href={l.href} aria-current={l.current ? "page" : undefined} {...extAttrs(l.href)}>
+											{l.label}
+											{isExt(l.href) || l.href.startsWith("https://docs") ? <Icon name="ext" /> : null}
+										</a>
+									</li>
+								))
+							}
+						</ul>
+						<div class="ns-foot">
+							<a class="btn btn-quiet" href="https://chat.libertai.io">{N.chat}</a>
+							<a class="btn btn-primary" href="https://console.libertai.io">{N.key}</a>
+							<a class="ns-lang" href={other} {...langAttrs}>{N.otherLabel}</a>
+						</div>
+					</div>
+				</div>
+			</details>
+		</div>
+	</nav>
+
+	<slot />
+
+	<footer class="foot">
+		<div class="wrap">
+			<div class="ft-grid">
+				<div class="ft-brand">
+					<a class="brand" href={home_} aria-label="LibertAI">Libert<i>AI</i></a>
+					<p>{F.blurb}</p>
+				</div>
+				{
+					footCols.map((c) => (
+						<div class="ft-col">
+							<h2>{c.title}</h2>
+							<ul>
+								{c.links.map((l) => (
+									<li>
+										<a href={l.href} {...extAttrs(l.href)}>
+											{l.label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					))
+				}
+			</div>
+			<div class="ft-plate">
+				<span>© {year} LibertAI · {F.powered}</span>
+				<span class="ft-legal">
+					{F.legal.map((l) => <a href={l.href}>{l.label}</a>)}
+					<a href={other} {...langAttrs}>{N.otherLabel}</a>
+				</span>
+			</div>
+		</div>
+	</footer>
+
+	<script>
+		import "../../../scripts/variants/standard.ts";
+	</script>
+</Site>

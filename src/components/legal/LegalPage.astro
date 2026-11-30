@@ -1,0 +1,60 @@
+---
+// The shell every legal page reads in: standard nav/footer, a calmer header
+// band, a sticky contents rail and one reading column. The legal text itself
+// lives in the page files and passes through untouched.
+import Shell from "../variants/standard/Shell.astro";
+import "../../styles/legal-standard.css";
+
+interface Props {
+	title: string;
+	description: string;
+	path: string;
+	lang: "en" | "fr";
+	/** The same document in the other language. */
+	alt: string;
+}
+const { title, description, path, lang, alt } = Astro.props;
+const fr = lang === "fr";
+---
+
+<Shell lang={lang} title={title} description={description} path={path} alt={alt}>
+	<main id="main" class="lp">
+		<header class="lp-head">
+			<div class="wrap">
+				<slot name="title" />
+				<div class="lp-meta"><slot name="meta" /></div>
+			</div>
+		</header>
+
+		<div class="wrap lp-grid">
+			<aside class="lp-side">
+				<details class="lp-toc" open data-toc>
+					<summary>
+						<span>{fr ? "Sur cette page" : "On this page"}</span>
+						<svg class="lp-chev" viewBox="0 0 24 24" aria-hidden="true"
+							><path
+								d="M6 9.5l6 6 6-6"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+								stroke-linecap="round"
+								stroke-linejoin="round"></path></svg
+						>
+					</summary>
+					<nav class="lp-toc-list" aria-label={fr ? "Sommaire" : "Contents"}>
+						<slot name="toc" />
+					</nav>
+				</details>
+			</aside>
+
+			<article class="lp-doc">
+				<slot />
+			</article>
+		</div>
+	</main>
+</Shell>
+
+<script is:inline>
+	// the contents rail starts open beside the text; on a phone it would push the text a screen down
+	if (matchMedia("(max-width: 900px)").matches) document.querySelector("[data-toc]")?.removeAttribute("open");
+</script>

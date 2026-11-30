@@ -1,0 +1,101 @@
+---
+// The product shot: LibertAI Chat drawn in HTML and CSS, tilted back in 3D and
+// flattening as it scrolls into view. The conversation is an example and is
+// labelled as one; the two models in the picker are the live catalog's.
+import Icon from "./Icon.astro";
+interface Props {
+	flagship: string;
+	teeModel: string;
+	s: {
+		aria: string;
+		newChat: string;
+		search: string;
+		today: string;
+		week: string;
+		recent: string[];
+		older: string[];
+		plan: string;
+		flagDesc: string;
+		teeDesc: string;
+		teeBadge: string;
+		example: string;
+		q: string;
+		intro: string;
+		points: string[];
+		outro: string;
+		input: string;
+	};
+}
+const { flagship, teeModel, s } = Astro.props;
+---
+
+<section class="shot" aria-label={s.aria}>
+	<div class="wrap">
+		<div class="shot-stage" id="shot">
+			<div class="shot-bloom" aria-hidden="true"></div>
+			<div class="app">
+				<aside class="app-side" aria-hidden="true">
+					<div class="as-top">
+						<span class="as-brand">LibertAI</span>
+						<span class="as-chip">Chat</span>
+					</div>
+					<span class="as-new"><Icon name="plus" />{s.newChat}</span>
+					<span class="as-search"><Icon name="search" />{s.search}</span>
+					<p class="as-group">{s.today}</p>
+					<ul class="as-list">
+						{s.recent.map((c, i) => <li class:list={{ on: i === 0 }}>{c}</li>)}
+					</ul>
+					<p class="as-group">{s.week}</p>
+					<ul class="as-list">
+						{s.older.map((c) => <li>{c}</li>)}
+					</ul>
+					<div class="as-foot">
+						<span class="as-avatar"></span>
+						<span>{s.plan}</span>
+					</div>
+				</aside>
+
+				<div class="app-main">
+					<div class="am-top">
+						<div class="picker">
+							<span class="pk-btn">{flagship}<Icon name="chevron" /></span>
+							<div class="pk-menu">
+								<div class="pk-opt on">
+									<span class="pk-t"><b>{flagship}</b><span>{s.flagDesc}</span></span>
+									<Icon name="check" class="pk-check" />
+								</div>
+								<div class="pk-opt">
+									<span class="pk-t"><b>{teeModel}</b><span>{s.teeDesc}</span></span>
+									<span class="pk-badge"><Icon name="shield" />{s.teeBadge}</span>
+								</div>
+							</div>
+						</div>
+						<span class="am-ex">{s.example}</span>
+					</div>
+
+					<div class="am-thread">
+						<p class="msg-u">{s.q}</p>
+						<div class="msg-a">
+							<span class="msg-who"><span class="msg-dot" aria-hidden="true"></span>{flagship}</span>
+							<div class="msg-body" data-stream>
+								<p>{s.intro}</p>
+								<ol>
+									{s.points.map((p) => <li>{p}</li>)}
+								</ol>
+								<p>{s.outro}</p>
+							</div>
+						</div>
+					</div>
+
+					<div class="am-input" aria-hidden="true">
+						<span>{s.input} {flagship}</span>
+						<span class="am-tools">
+							<Icon name="plus" />
+							<span class="am-send"><Icon name="send" /></span>
+						</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>

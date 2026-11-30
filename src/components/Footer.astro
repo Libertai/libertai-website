@@ -1,8 +1,6 @@
 ---
-// Shared site footer. Styling lives in each page's stylesheet under the
-// `footer.site` selectors; only class names matter here. `lang` switches the
-// column labels and the legal links; `variant="legal"` renders the compact
-// form used by the legal pages (SAS copyright line, no middle span).
+// The facility plate at the foot of every page. `variant="legal"` keeps the
+// SAS copyright line the legal pages need.
 interface Props {
 	lang?: "en" | "fr";
 	variant?: "marketing" | "legal";
@@ -11,24 +9,38 @@ const { lang = "en", variant = "marketing" } = Astro.props;
 const fr = lang === "fr";
 const root = fr ? "/fr" : "";
 
-const platform = [
-	{ label: "Chat", href: "https://chat.libertai.io" },
-	{ label: "API", href: `${root}/api` },
-	{ label: "Agents", href: "https://liberclaw.ai" },
-	{ label: fr ? "Recherche" : "Search", href: `${root}/search` },
-	{ label: "Services", href: `${root}/services` },
-];
-const resources = [
-	{ label: "Docs", href: "https://docs.libertai.io" },
-	{ label: fr ? "Crédits" : "Credits", href: `${root}/#credits` },
-	{ label: "Blog", href: "https://blog.libertai.io" },
-	{ label: "Litepaper", href: "/litepaper.pdf" },
-];
-const explore = [
-	{ label: "Aleph Cloud", href: "https://aleph.cloud" },
-	{ label: "GitHub", href: "https://github.com/libertai" },
-	{ label: "X / Twitter", href: "https://x.com/Libertai_DAI" },
-	{ label: "Telegram", href: "https://t.me/libertai" },
+const cols = [
+	{
+		title: fr ? "Plateforme" : "Platform",
+		links: [
+			{ label: "Chat", href: "https://chat.libertai.io" },
+			{ label: "API", href: `${root}/api` },
+			{ label: fr ? "Agents" : "Agents", href: "https://liberclaw.ai" },
+			{ label: "Code", href: "https://code.libertai.io" },
+			{ label: fr ? "Recherche" : "Search", href: `${root}/search` },
+			{ label: fr ? "Entreprises" : "Companies", href: `${root}/services` },
+		],
+	},
+	{
+		title: fr ? "Ressources" : "Resources",
+		links: [
+			{ label: "Docs", href: "https://docs.libertai.io" },
+			{ label: fr ? "Modèle de confiance" : "Trust model", href: "https://docs.libertai.io/concepts/trust-model.html" },
+			{ label: fr ? "Crédits startup" : "Startup credits", href: `${root}/#credits` },
+			{ label: "Blog", href: "https://blog.libertai.io" },
+			{ label: "Litepaper", href: "/litepaper.pdf" },
+		],
+	},
+	{
+		title: fr ? "Réseau" : "Network",
+		links: [
+			{ label: "Aleph Cloud", href: "https://aleph.cloud" },
+			{ label: "GitHub", href: "https://github.com/libertai" },
+			{ label: "X", href: "https://x.com/Libertai_DAI" },
+			{ label: "Telegram", href: "https://t.me/libertai" },
+			{ label: "LinkedIn", href: "https://linkedin.com/company/libertai" },
+		],
+	},
 ];
 const legal = fr
 	? [
@@ -41,65 +53,50 @@ const legal = fr
 			{ label: "Privacy", href: "/privacy-policy" },
 			{ label: "Terms of sale", href: "/terms" },
 		];
-const ext = (href: string) => (/^https?:/.test(href) ? { target: "_blank", rel: "noopener" } : {});
+const year = new Date().getFullYear();
+const isExt = (href: string) => href.startsWith("http");
 ---
 
-<footer class="site">
+<footer class="fabfoot" data-zone="sub">
 	<div class="wrap">
-		{
-			variant === "marketing" && (
-				<div class="cols">
-					<div>
-						<div class="brand">
-							Libert<span class="ai">AI</span>
-						</div>
-						<p class="d">
-							{fr
-								? "IA décentralisée et confidentielle sur Aleph Cloud. Liberté · Communauté · Vie privée."
-								: "Decentralized, confidential AI on Aleph Cloud. Liberty · Community · Privacy."}
-						</p>
-					</div>
-					<div>
-						<div class="h">Platform</div>
-						{platform.map((l) => (
-							<a href={l.href} {...ext(l.href)}>
-								{l.label}
-							</a>
-						))}
-					</div>
-					<div>
-						<div class="h">{fr ? "Ressources" : "Resources"}</div>
-						{resources.map((l) => (
-							<a href={l.href} {...ext(l.href)}>
-								{l.label}
-							</a>
-						))}
-					</div>
-					<div>
-						<div class="h">{fr ? "Explorer" : "Explore"}</div>
-						{explore.map((l) => (
-							<a href={l.href} {...ext(l.href)}>
-								{l.label}
-							</a>
-						))}
-					</div>
-				</div>
-			)
-		}
-		<div class="legal">
-			<span
-				>{
-					variant === "legal"
-						? "© 2026 LibertAI · Intelligence Artificielle Générale SAS"
-						: `© 2026 LibertAI · ${fr ? "Propulsé par Aleph Cloud" : "Powered by Aleph Cloud"}`
-				}</span
-			>
+		<div class="ff-grid">
+			<div class="ff-brand">
+				<a class="wordmark" href={root || "/"}>Libert<i>AI</i></a>
+				<p class="ff-about">
+					{
+						fr
+							? "IA privée et confidentielle, sur le réseau décentralisé Aleph Cloud. Rien de conservé, aucun entraînement sur vos données."
+							: "Private, confidential AI on Aleph Cloud's decentralized network. Nothing stored, nothing trained on your data."
+					}
+				</p>
+			</div>
 			{
-				variant === "marketing" && (
-					<span>{fr ? "Privé par conception" : "Nothing stored · Nothing trained on you"}</span>
-				)
+				cols.map((c) => (
+					<div>
+						<h2 class="sign">{c.title}</h2>
+						<ul>
+							{c.links.map((l) => (
+								<li>
+									<a href={l.href} {...(isExt(l.href) ? { target: "_blank", rel: "noopener" } : {})}>
+										{l.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				))
 			}
-			<span class="links">{legal.map((l) => <a href={l.href}>{l.label}</a>)}</span>
 		</div>
+		<div class="ff-plate sign">
+			<span>
+				{variant === "legal" ? `© ${year} LibertAI · Intelligence Artificielle Générale SAS` : `© ${year} LibertAI`} · {
+					fr ? "Propulsé par Aleph Cloud" : "Powered by Aleph Cloud"
+				}
+			</span>
+			<span class="ff-legal">
+				{legal.map((l) => <a href={l.href}>{l.label}</a>)}
+			</span>
+		</div>
+		<div class="ff-big" aria-hidden="true">Libert<i>AI</i></div>
 	</div>
 </footer>

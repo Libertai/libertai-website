@@ -1,0 +1,132 @@
+{
+  "title": "Choose the visual world for libertai.io",
+  "question": "The roll assigned Cleanroom. Keep it, take the pick or the category standard, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Cleanroom",
+      "kicker": "THE ROLL",
+      "lineage": "semiconductor fab yellow rooms, ISO 14644 cleanroom signage, airlocks and overhead wafer transport",
+      "thesis": "Your prompts are processed in a cleanroom: sealed, filtered, and nothing leaves with you on the way out.",
+      "palette": ["#FFB000", "#15120C", "#C8CDD2", "#F7F8F6", "#5B2EFF"],
+      "materials": ["drenched lithography-amber light", "laminar-flow particle fields (WebGL)", "brushed stainless panels", "ISO class signage and SEMI hazard labels", "airlock interlock lights"],
+      "viewport": "Drenched amber yellow-room: laminar-flow particles fall from ceiling filters through a sealed airlock frame, a giant condensed industrial headline, a live particle counter reading 0 bytes retained, and three airlock doors as the three equal CTAs (Build, Chat, Company).",
+      "risk": "Amber-drenched pages tire the eye on dense content, so pricing and FAQ must drop into steel-white bays; the fab metaphor has to stay bolted to the real enclave facts or it reads as a chip maker.",
+      "raised": [
+        {"from": "ASCII live scene", "raise": "One rendering rule for every image: all illustration is particle density in the laminar flow (particles are data), never mixed illustration styles."},
+        {"from": "VU meter bridge", "raise": "Live figures move with instrument ballistics: node counts, prices and hashes settle with weighted overshoot, never snap."},
+        {"from": "Art Paul magazine program", "raise": "One found landmark per view: a tiny etched LibertAI die-mark hidden in each section, the way chip designers hide silicon art."},
+        {"from": "Ligne claire album", "raise": "One stroke weight across every technical drawing; violet exposure light is reserved for the single thing each section proves."},
+        {"from": "Forge scale shower", "raise": "Reduced motion shows each sequence as before/after states with the measured values, never a blank fade."},
+        {"from": "Silk colour chords", "raise": "Every state (sealed, verifying, verified, failed) is carried by a word and a shape, never by colour alone."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "Die Shot",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "macro die photography, wafer maps, laser-etched package markings",
+      "thesis": "Dive from Aleph's node network into one chip and watch the enclave seal itself in silicon.",
+      "palette": ["#07080A", "#2FD3C6", "#C8743A", "#E8C35A", "#8C7BFF"],
+      "materials": ["iridescent metal-layer interference", "laser etch", "wafer grid", "WebGL macro depth"],
+      "viewport": "A black field with a WebGL die rotating into view; scrolling dives through package, die and the sealed SEV-SNP region where the live measurement hash is etched.",
+      "risk": "Familiar: this is where most runs for hardware-security AI land, and NVIDIA, AMD and Apple keynotes already own the look."
+    },
+    {
+      "id": "challenger-ascii",
+      "label": "ASCII live scene",
+      "verdict": "declined",
+      "lineage": "typewriter-character renders of live 3D scenes",
+      "thesis": "The network rendered live as monospace glyph density.",
+      "palette": ["#050805", "#9BE15D", "#3A5A2A"],
+      "materials": ["phosphor glyph grid", "luminance ramp"],
+      "viewport": "A rotating node globe drawn in glyphs on black.",
+      "case": "Developers recognise it, but chat users and companies do not, and it says nothing about sealing or proof; it is also the green-terminal default for privacy tools.",
+      "risk": "Reads as the near-black neon-terminal look every privacy product ships.",
+      "kept": "One rendering rule for every image.",
+      "hero": "https://impeccable.style/worlds/cards/medium-native-ascii-live-scene-render-hero.webp"
+    },
+    {
+      "id": "challenger-vu",
+      "label": "VU meter bridge",
+      "verdict": "declined",
+      "lineage": "recording desk meter bridges",
+      "thesis": "A row of model meters leaning into the red together.",
+      "palette": ["#EFE6CF", "#111111", "#B3261E"],
+      "materials": ["meter glass", "walnut and steel"],
+      "viewport": "Twenty needles reading live load per node.",
+      "case": "No audience identification with studio gear and no carrier for privacy proof.",
+      "risk": "Studio nostalgia unrelated to the product.",
+      "kept": "Instrument ballistics for every live figure.",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-vu-meter-bridge-hero.webp"
+    },
+    {
+      "id": "challenger-artpaul",
+      "label": "Art Paul magazine program",
+      "verdict": "declined",
+      "lineage": "mid-century magazine identity with a hidden mark",
+      "thesis": "A strict editorial grid with one hidden mark per view.",
+      "palette": ["#FFFFFF", "#111111", "#D7262F"],
+      "materials": ["coated stock", "commissioned illustration"],
+      "viewport": "A magazine cover grid with the mark hidden in the art.",
+      "case": "Editorial magazine language loses developers and companies and cannot demonstrate attestation.",
+      "risk": "Reads as a lifestyle publication.",
+      "kept": "One found landmark per view.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-art-paul-magazine-program-hero.webp"
+    },
+    {
+      "id": "challenger-ligneclaire",
+      "label": "Ligne claire album",
+      "verdict": "declined",
+      "lineage": "Brussels clear-line comic albums",
+      "thesis": "The data path drawn as a clear-line adventure.",
+      "palette": ["#F2E6C9", "#1C1C1C", "#5FA8D3", "#D9A441", "#D7262F"],
+      "materials": ["even black line", "flat fills"],
+      "viewport": "A four-tier panel page following one prompt through the network.",
+      "case": "Clear but comic: undercuts the late-stage seriousness the brief asks for.",
+      "risk": "Reads as a children's explainer.",
+      "kept": "One stroke weight; one reserved colour for what the story needs.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-ligne-claire-album-hero.webp"
+    },
+    {
+      "id": "challenger-forge",
+      "label": "Forge scale shower",
+      "verdict": "declined",
+      "lineage": "power-hammer forging",
+      "thesis": "Each request struck like iron under a hammer.",
+      "palette": ["#0E0C0B", "#FF6A1A", "#FFE3A3", "#6B6F73"],
+      "materials": ["white-hot iron", "black scale particles"],
+      "viewport": "A glowing billet lengthening under one blow.",
+      "case": "Violent, physical metaphor; nothing in it maps to privacy or verification.",
+      "risk": "Pure spectacle with no product truth.",
+      "kept": "Before/after states with measured values for reduced motion.",
+      "hero": "https://impeccable.style/worlds/cards/metal-forging-patina-blacksmith-scale-shower-hero.webp"
+    },
+    {
+      "id": "challenger-silk",
+      "label": "Silk colour chords",
+      "verdict": "declined",
+      "lineage": "translucent silk canopies over a courtyard",
+      "thesis": "Models as overlapping silk banners of colour.",
+      "palette": ["#2B3A8C", "#A2332D", "#E9A21B", "#FBFAF6"],
+      "materials": ["translucent silk", "sun-white paving"],
+      "viewport": "Three silk lanes crossing a bright field.",
+      "case": "Lovely but abstract; no audience recognises it and it cannot carry proof.",
+      "risk": "Reads as an art installation, not infrastructure.",
+      "kept": "States labelled beyond colour.",
+      "hero": "https://impeccable.style/worlds/cards/generative-art-computational-color-chord-counterpoint-hero.webp"
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": false },
+  "canon": true,
+  "canonCard": {
+    "label": "The AI-lab standard",
+    "thesis": "What well-funded AI infrastructure companies ship, executed at full craft.",
+    "palette": ["#0A0A0B", "#F5F5F7", "#7C5CFF", "#FF7AD9"],
+    "materials": ["near-black ground", "gradient glow", "bento grid", "product screenshots"],
+    "viewport": "Dark hero with a glowing gradient object, a big claim, two buttons and a bento grid of products below.",
+    "risk": "Indistinguishable from Together, Fireworks or Groq by design."
+  },
+  "steer": true
+}

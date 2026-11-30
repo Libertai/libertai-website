@@ -1,0 +1,818 @@
+---
+// Die Shot: the homepage as a dive from the package lid, through the die, into
+// the sealed region of silicon where confidential inference runs. Same content
+// and data flow as the Cleanroom homepage (src/components/home/Home.astro).
+import Bare from "../../../layouts/Bare.astro";
+import VariantBar from "../VariantBar.astro";
+import Icon from "../../Icon.astro";
+import DsDoors from "./DsDoors.astro";
+import "./die-shot.css";
+import { loadCatalog, type CatalogModel } from "../../../lib/catalog.ts";
+import { loadNetwork } from "../../../lib/network.ts";
+import { loadAttestation, EXPLORER_URL, VERIFYING_URL } from "../../../lib/attestation.ts";
+import { USAGE } from "../../../data/usage.ts";
+import { home, joinNames } from "../../../i18n/home.ts";
+
+/** Per-request abliteration (the `-abliterated` model alias) is in development. Flip to true when it ships. */
+const ABLITERATED_LIVE = false;
+
+const { flagship, others, tee } = await loadCatalog();
+const net = await loadNetwork();
+const att = await loadAttestation();
+
+// closed-model reference points for the comparison band (July 2026 list prices)
+const closed = [
+	{ org: "Anthropic", model: "Opus 4.8", out: 25, bench: 93 },
+	{ org: "OpenAI", model: "GPT-5.5", out: 30, bench: 94 },
+];
+const maxClosed = Math.max(...closed.map((c) => c.out));
+const saving = Math.round((1 - flagship.output / maxClosed) * 100);
+// the two GLM rows sit beside the flagship in the comparison; prices come from the aggregate
+const FLASH_IDS = ["glm-5.3-flash", "glm-5.3"];
+const flash = FLASH_IDS.map((id) => others.find((m) => m.id === id)).filter((m): m is CatalogModel => !!m);
+// GPQA Diamond, % correct. GLM-5.3 and GLM-5.3-Flash per Artificial Analysis; DeepSeek V4.1 Flash per
+// DeepSeek's model card (Pass@1 at max reasoning effort). The table shows whole points.
+const GPQA: Record<string, number> = {
+	"glm-5.3": 92,
+	"glm-5.3-flash": 91,
+	"deepseek-v4.1-flash": 90.9,
+	"deepseek-v4.1-flash-1017": 90.9,
+};
+// cheapest first, the flagship after the Flash models
+const ours = [...flash, flagship].map((m) => ({ m, score: GPQA[m.id] ?? null }));
+// the lead is derived from the figures: the score gap is checked, the saving uses the cheapest LibertAI row
+const priciest = closed.reduce((a, b) => (b.out > a.out ? b : a));
+const cheapest = ours.reduce((a, b) => (b.m.output < a.m.output ? b : a)).m;
+const savingMax = Math.floor((1 - cheapest.output / priciest.out) * 100);
+const scores = ours.map((o) => o.score);
+const gap = scores.every((x) => x !== null)
+	? Math.round((Math.max(...closed.map((c) => c.bench)) - Math.min(...(scores as number[]))) * 10) / 10
+	: Infinity;
+const gapText = Number.isInteger(gap) ? String(gap) : `about ${Math.round(gap)}`;
+const teeModel = tee.find((m) => m.id === att.model)?.name ?? att.model;
+
+const t = home.en({
+	flagship: flagship.name,
+	teeList: joinNames(
+		tee.map((m) => m.name),
+		"and",
+	),
+	teeModel,
+	saving,
+});
+
+const faqSchema = {
+	"@context": "https://schema.org",
+	"@type": "FAQPage",
+	mainEntity: t.faq.items.map((f) => ({
+		"@type": "Question",
+		name: f.q,
+		acceptedAnswer: { "@type": "Answer", text: f.a },
+	})),
+};
+
+const measure = att.measurement;
+const fmtHash = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+// the 384-bit measurement as a 24 x 16 bit field, etched beside the live figures
+const bits = measure.split("").flatMap((ch) => {
+	const v = parseInt(ch, 16);
+	return [8, 4, 2, 1].map((b) => (v & b ? 1 : 0));
+});
+const netJson = JSON.stringify(net?.nodes ?? []);
+const markJson = JSON.stringify({
+	model: teeModel,
+	measurement: measure,
+	vcpu: att.vcpu,
+	gpu: `H200 ${att.gpuMode.toUpperCase()}`,
+	eth: att.ethHeight ? `ETH ${att.ethHeight}` : "",
+});
+const L = t.proof.labels;
+// Die Shot sharpens a few lines around what the page shows: where privacy lives and how to check it
+const heroSub = `Your prompts are never stored or trained on. On the confidential models, your client checks the sealed hardware before it sends a single token. <b>${flagship.name}</b> and the leading open models sit behind one <b>OpenAI-compatible</b> endpoint.`;
+const proofH2 = "Privacy you can check, down to the silicon.";
+const proofFoot = `The dive above follows the live deployment of ${teeModel}, with its launch measurement read from Aleph. Today the confidential models are ${joinNames(
+	tee.map((m) => m.name),
+	"and",
+)}; every other model runs under the same no-retention policy.`;
+const hashLines = [measure.slice(0, 32), measure.slice(32, 64), measure.slice(64)];
+const costClause = `cost up to <span data-cp-saving>${savingMax}</span>% less: <span data-cp-cheap-name>${cheapest.name}</span> at <span class="nw" data-cp-cheap-price><i>$</i>${cheapest.output.toFixed(2)}</span> per million against ${priciest.model} at <span class="nw"><i>$</i>${priciest.out}</span>.`;
+const compareLead =
+	gap <= 3.5
+		? `Every LibertAI model below lands within ${gapText} GPQA Diamond points of the closed flagships, and output tokens ${costClause}`
+		: `LibertAI output tokens ${costClause}`;
+const compareNote = `Output price per 1M tokens. GPQA Diamond, % correct. GLM-5.3 and GLM-5.3-Flash per Artificial Analysis; DeepSeek V4.1 Flash per DeepSeek's model card (90.9); closed-model figures as of July 2026.`;
+const ablCopy = ABLITERATED_LIVE
+	? "Per-request abliteration is available on the API. It runs the same open weights with the model's refusal behaviour removed at inference time, for work where reflexive refusals get in the way. Request it with a suffix on the model name."
+	: "Per-request abliteration is in development. It will run the same open weights with the model's refusal behaviour removed at inference time, for work where reflexive refusals get in the way. You will request it with a suffix on the model name.";
+const cur = "€";
+const toolIcon = (k: string) => (k === "code" ? "terminal" : k === "agents" ? "agents" : k === "search" ? "search" : "chat") as
+	| "terminal"
+	| "agents"
+	| "search"
+	| "chat";
+
+const footCols = [
+	{
+		title: "Platform",
+		links: [
+			{ label: "Chat", href: "https://chat.libertai.io" },
+			{ label: "API", href: "/api" },
+			{ label: "Agents", href: "https://liberclaw.ai" },
+			{ label: "Code", href: "https://code.libertai.io" },
+			{ label: "Search", href: "/search" },
+			{ label: "Companies", href: "/services" },
+		],
+	},
+	{
+		title: "Resources",
+		links: [
+			{ label: "Docs", href: "https://docs.libertai.io" },
+			{ label: "Trust model", href: "https://docs.libertai.io/concepts/trust-model.html" },
+			{ label: "Startup credits", href: "#credits" },
+			{ label: "Blog", href: "https://blog.libertai.io" },
+			{ label: "Litepaper", href: "/litepaper.pdf" },
+		],
+	},
+	{
+		title: "Network",
+		links: [
+			{ label: "Aleph Cloud", href: "https://aleph.cloud" },
+			{ label: "GitHub", href: "https://github.com/libertai" },
+			{ label: "X", href: "https://x.com/Libertai_DAI" },
+			{ label: "Telegram", href: "https://t.me/libertai" },
+			{ label: "LinkedIn", href: "https://linkedin.com/company/libertai" },
+		],
+	},
+];
+const legal = [
+	{ label: "Legal notices", href: "/legal-notices" },
+	{ label: "Privacy", href: "/privacy-policy" },
+	{ label: "Terms of sale", href: "/terms" },
+];
+const isExt = (href: string) => href.startsWith("http");
+const year = new Date().getFullYear();
+---
+
+<Bare title={t.meta.title} description={t.meta.description} bodyClass="ds" themeColor="#07080A">
+	<Fragment slot="head">
+		<link rel="preload" href="/fonts/v/die-shot/HubotSans-var.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="/fonts/v/die-shot/AzeretMono-var.woff2" as="font" type="font/woff2" crossorigin />
+		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} is:inline />
+	</Fragment>
+
+	<canvas class="gl" id="dsGL" aria-hidden="true"></canvas>
+	<div class="gl-veil" aria-hidden="true"></div>
+	<div class="hero-co" aria-hidden="true">
+		<div class="co co-vio co-card" data-co="hero">
+			<i class="co-dot"></i><span class="co-ln"></span>
+			<span class="co-t"><b>{L.enclave} · SEV-SNP</b><span>launch <em data-live-measure-short>{fmtHash(measure)}</em></span></span>
+		</div>
+	</div>
+
+	<header class="nav">
+		<div class="wrap nav-in">
+			<a class="wm" href="/v/die-shot" aria-label="LibertAI home">Libert<span>AI</span></a>
+			<nav class="nav-links" aria-label="Primary">
+				<a href="#proof">Proof</a>
+				<a href="#models">Models</a>
+				<a href="#pricing">Pricing</a>
+				<a href="#network">Network</a>
+				<a href="https://docs.libertai.io" target="_blank" rel="noopener">Docs</a>
+				<a href="/services">Companies</a>
+			</nav>
+			<a class="nav-cta" href="https://console.libertai.io/api-keys" target="_blank" rel="noopener"><Icon name="key" />{t.models.cta}</a>
+		</div>
+	</header>
+
+	<main>
+		<!-- ============================================== HERO: THE DIE -->
+		<section class="hero" id="top">
+			<div class="wrap hero-in">
+				<h1 class="h1">
+					<span class="ln"><span>{t.hero.h1[0]}</span></span>
+					<span class="ln"><span>{t.hero.h1[1]}</span></span>
+				</h1>
+				<p class="sub rv" style="--rd:380ms" set:html={heroSub} />
+				<DsDoors flagship={flagship.name} class="hero-doors rv" />
+			</div>
+
+			<div class="wrap marks-wrap">
+				<div class="marks rv" style="--rd:640ms" aria-label="Live figures">
+					<svg class="bitfield" viewBox="0 0 24 16" aria-hidden="true" data-bitfield>
+						{bits.map((b, i) => (b ? <rect x={i % 24} y={Math.floor(i / 24)} width="0.78" height="0.78" /> : null))}
+					</svg>
+					<dl class="mk">
+						<div>
+							<dt>{t.hero.strip.nodes}</dt>
+							<dd><b class="tab" data-live-linked>{net?.linked ?? "…"}</b> {t.hero.strip.nodesUnit}</dd>
+						</div>
+						<div>
+							<dt>{t.hero.strip.price}</dt>
+							<dd>
+								<b class="tab" data-mid={flagship.id} data-k="out"><i>$</i>{flagship.output.toFixed(2)}</b>
+								{t.hero.strip.priceUnit}
+							</dd>
+						</div>
+						<div>
+							<dt>{t.hero.strip.measure}</dt>
+							<dd><b class="mk-hash" data-live-measure-short>{fmtHash(measure)}</b></dd>
+						</div>
+					</dl>
+					<p class="mk-src"><span class="pin1" aria-hidden="true"></span>{t.hero.strip.source}</p>
+				</div>
+			</div>
+			<div class="scroll-cue" aria-hidden="true"><span></span></div>
+		</section>
+
+		<!-- ======================================== THE DIVE: PROOF -->
+		<section class="dive" id="proof" aria-labelledby="proof-h">
+			<div class="dive-track" id="diveTrack">
+				<div class="dive-stage">
+					<div class="wrap dive-intro" data-phase="intro">
+						<h2 class="h2" id="proof-h">{proofH2}</h2>
+						<p class="lead">{t.proof.lead}</p>
+					</div>
+
+					<ol class="wrap steps">
+						{
+							t.proof.steps.map((s, i) => (
+								<li class="step" data-i={i}>
+									<span class="st-k">{s.k}</span>
+									<div class="st-body">
+										<h3 class="st-t">{s.t}</h3>
+										<p class="st-d">{s.d}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+
+					<div class="rail" aria-hidden="true">
+						<div class="rail-in">
+							{t.proof.steps.map((s, i) => <span class="rl" data-i={i}>{s.k}</span>)}
+							<i class="rail-bar"><i></i></i>
+						</div>
+					</div>
+
+					<div class="readout" id="readout">
+						<div class="ro-head">
+							<span class="ro-t">{L.report}</span>
+							<span class="ro-sig">{L.reportSig}</span>
+						</div>
+						<div class="ro-row">
+							<span class="ro-k">{L.fromReport}</span>
+							<span class="ro-hash" data-hash-a data-hash={measure}>{measure}</span>
+						</div>
+						<div class="ro-row">
+							<span class="ro-k">{L.fromAleph}</span>
+							<span class="ro-hash" data-hash-b data-hash={measure}>{measure}</span>
+						</div>
+						<div class="ro-state">
+							<span class="ro-lamp" aria-hidden="true"></span>
+							<span class="ro-word" aria-live="polite" data-pending={L.pending} data-match={L.match}>{L.match}</span>
+							<span class="ro-count tab"><b data-hash-count>96</b>/96</span>
+						</div>
+						<div class="ro-meta">{att.vcpu} · {att.gpuArch}/{att.gpuMode} · {teeModel}</div>
+					</div>
+
+					<div class="callouts" aria-hidden="true">
+						<div class="co" data-co="outer"><i class="co-dot"></i><span class="co-ln"></span><span class="co-t">{L.outer}</span></div>
+						<div class="co co-chip" data-co="prompt"><span class="co-t">{L.prompt}</span></div>
+						<div class="co co-chip co-gold" data-co="answer"><span class="co-t">{L.answer}</span></div>
+						<div class="co co-vio" data-co="enclave"><i class="co-dot"></i><span class="co-ln"></span><span class="co-t">{L.enclave} · {att.vcpu}</span></div>
+						<div class="co co-vio co-down" data-co="inner"><i class="co-dot"></i><span class="co-ln"></span><span class="co-t">{L.inner}</span></div>
+						<div class="co" data-co="gpu"><i class="co-dot"></i><span class="co-ln"></span><span class="co-t">{L.gpu}</span></div>
+						<div class="co co-stamp" data-co="purged"><span class="co-t">{L.purged}</span></div>
+					</div>
+
+					<p class="illus">{L.illus}</p>
+				</div>
+			</div>
+
+			<div class="after">
+				<div class="wrap proof-foot">
+					<p class="pf-text rv">{proofFoot}</p>
+					<div class="pf-card rv" style="--rd:140ms">
+						<div class="pf-head">
+							<span>{t.hero.strip.measure}</span>
+							<span>SEV-SNP · {att.vcpu}</span>
+						</div>
+						<p class="pf-hash" data-live-measure-full>
+							{hashLines.map((l) => <span>{l}</span>)}
+						</p>
+						<p class="pf-meta">
+							{t.hero.strip.source}{att.ethHeight ? ` · ETH block ${att.ethHeight}` : ""}
+						</p>
+						<div class="pf-links">
+							<a class="tlink" href={VERIFYING_URL} target="_blank" rel="noopener">{t.proof.verify}<Icon name="ext" /></a>
+							<a class="tlink" href={EXPLORER_URL} target="_blank" rel="noopener">{t.proof.explorer}<Icon name="ext" /></a>
+							<a class="tlink" href="https://docs.libertai.io/concepts/trust-model.html" target="_blank" rel="noopener"
+								>{t.proof.trust}<Icon name="ext" /></a
+							>
+						</div>
+					</div>
+				</div>
+
+				<div class="wrap protocol">
+					<h2 class="h2 rv">{t.protocol.h2}</h2>
+					<div class="pr-cols">
+						<div class="pr-col rv" style="--rd:80ms">
+							<h3 class="pr-title"><Icon name="check" class="pr-ic" />{t.protocol.doTitle}</h3>
+							<ul>
+								{
+									t.protocol.do.map((x) => (
+										<li>
+											<h4>{x.t}</h4>
+											<p>{x.d}</p>
+										</li>
+									))
+								}
+							</ul>
+						</div>
+						<div class="pr-col pr-dont rv" style="--rd:200ms">
+							<h3 class="pr-title"><Icon name="cross" class="pr-ic" />{t.protocol.dontTitle}</h3>
+							<ul>
+								{
+									t.protocol.dont.map((x) => (
+										<li>
+											<h4>{x.t}</h4>
+											<p>{x.d}</p>
+										</li>
+									))
+								}
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== MODELS: DATASHEET -->
+		<section class="sec models" id="models">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.models.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.models.lead}</p>
+				</div>
+
+				<div class="md-grid">
+					<article class="plate rv" data-flagship={flagship.id}>
+						<div class="pl-film" aria-hidden="true"></div>
+						<h3 class="pl-name">{flagship.name}</h3>
+						<div class="caps">{flagship.caps.map((c) => <span class:list={["chip", { tee: c === "TEE" }]}>{c}</span>)}</div>
+						<dl class="pl-specs">
+							<div>
+								<dt class="etch">{t.models.input}</dt>
+								<dd><span class="pl-num tab" data-mid={flagship.id} data-k="in"><i>$</i>{flagship.input.toFixed(2)}</span></dd>
+								<dd class="pl-u">{t.models.perM}</dd>
+							</div>
+							<div>
+								<dt class="etch">{t.models.output}</dt>
+								<dd><span class="pl-num tab" data-mid={flagship.id} data-k="out"><i>$</i>{flagship.output.toFixed(2)}</span></dd>
+								<dd class="pl-u">{t.models.perM}</dd>
+							</div>
+							<div>
+								<dt class="etch">{t.models.context}</dt>
+								<dd><span class="pl-num tab">{flagship.context}</span></dd>
+							</div>
+							<div>
+								<dt class="etch">{t.models.speed}</dt>
+								<dd><span class="pl-num tab">~120</span></dd>
+							</div>
+						</dl>
+						<div class="pl-cta">
+							<a class="btn" href="https://console.libertai.io/api-keys" target="_blank" rel="noopener"><Icon name="key" />{t.models.cta}</a>
+							<a class="tlink" href="https://docs.libertai.io" target="_blank" rel="noopener">{t.models.docs}<Icon name="ext" /></a>
+						</div>
+						<div class="pl-marks">
+							<span class="etch">{t.models.flagship}</span>
+							<span class="etch pl-on"><i class="lamp"></i>{t.models.online}</span>
+						</div>
+						<span class="pl-pin" aria-hidden="true"></span>
+					</article>
+
+					<div class="order rv" style="--rd:140ms">
+						<div class="or-head" aria-hidden="true">
+							<span><span data-model-count>{others.length}</span> {t.models.more}</span>
+							<span>{t.models.price}</span>
+						</div>
+						<ul class="or-list">
+							{
+								others.map((m, i) => (
+									<li class="or-row" data-price-row={m.id} style={`--i:${i}`}>
+										<span class:list={["or-sw", { tee: m.caps.includes("TEE") }]} aria-hidden="true" />
+										<span class="or-nm">{m.name}</span>
+										<span class="or-caps">
+											{m.caps.map((c) => (
+												<span class:list={["chip", { tee: c === "TEE" }]}>{c}</span>
+											))}
+											{m.id === "glm-5.3-flash" && <span class="chip abl-chip">-abliterated{ABLITERATED_LIVE ? "" : " soon"}</span>}
+										</span>
+										<span class="or-pr tab" data-mid={m.id} data-k="pair">
+											{m.pair}
+										</span>
+									</li>
+								))
+							}
+						</ul>
+						<div class="abl">
+							<div class="abl-head">
+								<h3 class="abl-t">Abliterated endpoints</h3>
+								{
+									!ABLITERATED_LIVE && (
+										<span class="abl-pill">
+											<i class="lamp hold" aria-hidden="true" />
+											Soon
+										</span>
+									)
+								}
+							</div>
+							<p>{ablCopy}</p>
+							<code class="abl-code">model="glm-5.3-flash-abliterated"</code>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== COMPARE -->
+		<section class="sec compare" id="compare">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.compare.h2}</h2>
+					<p class="lead rv" style="--rd:120ms" set:html={compareLead} />
+				</div>
+				<div class="cp" id="cpRows" style={`--max:${maxClosed}`}>
+					<div class="cp-axis" aria-hidden="true"><span>{t.compare.unit}</span><span>{t.compare.bench}</span></div>
+					{
+						ours.map(({ m, score }, i) => (
+							<div class:list={["cp-row", "us", { flash: i > 0 }]} style={`--v:${m.output};--d:${i * 0.12}s`} data-cp-mid={m.id}>
+								<div class="cp-who">
+									<span class="cp-org">LibertAI</span>
+									<span class="cp-model">{m.name}</span>
+								</div>
+								<div class="cp-track">
+									<span class="cp-bar" />
+								</div>
+								<div class="cp-price tab">
+									<span data-mid={m.id} data-k="out">
+										<i>$</i>
+										{m.output.toFixed(2)}
+									</span>
+								</div>
+								<div class="cp-bench tab">
+									<span class="sr">{t.compare.bench}: </span>
+									{score === null ? <span class="cp-na">Not published</span> : Math.round(score)}
+								</div>
+							</div>
+						))
+					}
+					{
+						closed.map((c, i) => (
+							<div class:list={["cp-row", { "cp-split": i === 0 }]} style={`--v:${c.out};--d:${(ours.length + i) * 0.12}s`}>
+								<div class="cp-who">
+									<span class="cp-org">{c.org}</span>
+									<span class="cp-model">{c.model}</span>
+								</div>
+								<div class="cp-track">
+									<span class="cp-bar" />
+								</div>
+								<div class="cp-price tab">
+									<span>
+										<i>$</i>
+										{c.out.toFixed(2)}
+									</span>
+								</div>
+								<div class="cp-bench tab">
+									<span class="sr">{t.compare.bench}</span>
+									{c.bench}
+								</div>
+							</div>
+						))
+					}
+				</div>
+				<p class="cp-note">{compareNote}</p>
+			</div>
+		</section>
+
+		<!-- ============================================== PLANS: BINS -->
+		<section class="sec plans" id="pricing">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.plans.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.plans.lead}</p>
+				</div>
+				<div class="tiers">
+					{
+						t.plans.tiers.map((tier, i) => (
+							<article class:list={["tier", "rv", { hi: tier.hi }]} style={`--rd:${i * 90}ms`}>
+								<header>
+									<h3 class="tr-n">{tier.n}</h3>
+									<p class="tr-d">{tier.d}</p>
+								</header>
+								<p class="tr-p">
+									<span class="cur">{cur}</span>
+									<span class="tr-v tab">{tier.p}</span>
+									{tier.p !== "0" && <span class="tr-mo">{t.plans.mo}</span>}
+								</p>
+								<a class:list={["btn", { ghost: !tier.hi }]} href={tier.href} target="_blank" rel="noopener">
+									{tier.cta}
+									<Icon name="arrow" />
+								</a>
+								<p class="tr-carry etch">{tier.carry}</p>
+								<ul>
+									{tier.items.map((it) => (
+										<li>
+											<Icon name="check" />
+											{it}
+										</li>
+									))}
+								</ul>
+							</article>
+						))
+					}
+				</div>
+				<p class="tr-note">
+					<span class="vatnote" data-vat-in={t.plans.vat} data-vat-out={t.plans.vatOut}>{t.plans.vat}</span>
+					{t.plans.note}
+				</p>
+			</div>
+		</section>
+
+		<!-- ============================================== STACK: FLOORPLAN -->
+		<section class="sec stack" id="stack">
+			<div class="wrap">
+				<div class="sec-head">
+					<h2 class="h2 rv">{t.stack.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.stack.lead}</p>
+				</div>
+				<div class="floorplan">
+					{
+						t.stack.tools.map((tool, i) => (
+							<a
+								class:list={["blk", "rv", `blk-${tool.k}`]}
+								style={`--rd:${i * 90}ms`}
+								href={tool.href}
+								{...(tool.ext ? { target: "_blank", rel: "noopener" } : {})}
+							>
+								<div class="blk-screen" aria-hidden="true">
+									{tool.k === "chat" && (
+										<div class="dm-chat">
+											<span class="b u">{t.stack.demo.q}</span>
+											<span class="b a">{t.stack.demo.a}</span>
+										</div>
+									)}
+									{tool.k === "agents" && (
+										<div class="dm-agents">
+											{t.stack.demo.tasks.map((task, j) => (
+												<div class="ln" style={`--j:${j}`}>
+													<span>{task}</span>
+													<span class="st">
+														<span class="r">{t.stack.demo.running}</span>
+														<span class="d">{t.stack.demo.done}</span>
+													</span>
+												</div>
+											))}
+											<div class="th">{t.stack.demo.thought}</div>
+										</div>
+									)}
+									{tool.k === "code" && (
+										<pre class="dm-code">
+											{t.stack.demo.term.map((l, j) => (
+												<span style={`--j:${j}`}>{l}</span>
+											))}
+											<span class="cur" />
+										</pre>
+									)}
+									{tool.k === "search" && (
+										<div class="dm-search">
+											<div class="q">
+												<Icon name="search" />
+												<span>{t.stack.demo.searchQ}</span>
+											</div>
+											<div class="res">
+												<i />
+												<i />
+												<i />
+											</div>
+											<div class="px">{t.stack.demo.searchPx}</div>
+										</div>
+									)}
+								</div>
+								<div class="blk-body">
+									<div class="blk-top">
+										<Icon name={toolIcon(tool.k)} class="blk-ic" />
+										<h3 class="blk-n">{tool.n}</h3>
+									</div>
+									<p>{tool.d}</p>
+									<span class="blk-go">
+										{t.stack.open}
+										<Icon name={tool.ext ? "ext" : "arrow"} />
+									</span>
+								</div>
+							</a>
+						))
+					}
+					<a class="svc rv" href="/services">
+						<Icon name="building" class="svc-ic" />
+						<div>
+							<h3 class="svc-t">{t.stack.svcTitle}</h3>
+							<p>{t.stack.svcBody}</p>
+						</div>
+						<span class="btn">{t.stack.svcCta}<Icon name="arrow" /></span>
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== MIGRATION -->
+		<section class="sec migrate">
+			<div class="wrap mg-grid">
+				<div>
+					<h2 class="h2 rv">{t.migrate.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.migrate.lead}</p>
+					<ol class="mg-steps">
+						{
+							t.migrate.steps.map((s, i) => (
+								<li class="rv" style={`--rd:${160 + i * 80}ms`}>
+									<span class="mg-n tab">{i + 1}</span>
+									<div>
+										<h3>{s.t}</h3>
+										<p>{s.d}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+				<div class="diff rv" style="--rd:200ms" id="diff">
+					<header>
+						<span class="etch">{t.migrate.panel}</span>
+						<span class="df-file">client.py</span>
+					</header>
+					<pre><span class="ctx">import os</span>
+<span class="ctx">from openai import OpenAI</span>
+<span class="ctx"> </span>
+<span class="ctx">client = OpenAI(</span>
+<span class="del">-    base_url="https://api.openai.com/v1",</span>
+<span class="add">+    base_url="<span class="typed" data-type="https://api.libertai.io/v1">https://api.libertai.io/v1</span>",</span>
+<span class="ctx">     api_key=os.environ["LIBERTAI_API_KEY"],</span>
+<span class="ctx">)</span></pre>
+					<footer>
+						<a class="tlink" href="https://docs.libertai.io/apis/" target="_blank" rel="noopener">{t.migrate.guide}<Icon name="ext" /></a>
+						<span class="df-stat"><b class="add">+1</b> <b class="del">−1</b></span>
+					</footer>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== NETWORK: THE WAFER -->
+		<section class="sec network" id="network">
+			<div class="wrap nw-grid">
+				<div class="nw-copy">
+					<h2 class="h2 rv">{t.network.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">{t.network.lead}</p>
+					<dl class="nw-read">
+						<div>
+							<dt class="etch">{t.network.total}</dt>
+							<dd class="tab" data-net-total>{net?.total ?? "…"}</dd>
+						</div>
+						<div>
+							<dt class="etch"><i class="lamp"></i>{t.network.linked}</dt>
+							<dd class="tab" data-net-linked>{net?.linked ?? "…"}</dd>
+						</div>
+						<div>
+							<dt class="etch"><i class="lamp off"></i>{t.network.waiting}</dt>
+							<dd class="tab" data-net-waiting>{net ? net.total - net.linked : "…"}</dd>
+						</div>
+						{
+							USAGE.map((u) => (
+								<div>
+									<dt class="etch">{u.label.en}</dt>
+									<dd class="tab">{u.value}</dd>
+								</div>
+							))
+						}
+					</dl>
+				</div>
+				<figure class="wafer">
+					<canvas id="wafer" aria-label={`${t.network.linked}: ${net?.linked ?? "…"} of ${net?.total ?? "…"}. ${t.network.source}`}></canvas>
+					<div class="wf-tip" id="wfTip" hidden><b></b><span></span></div>
+					<figcaption>
+						<span class="wf-legend">
+							<span><i class="lamp"></i>{t.network.legendLinked}</span>
+							<span><i class="lamp off"></i>{t.network.legendWaiting}</span>
+						</span>
+						<span class="wf-src">Point at a die to read the node. Live from the Aleph corechannel aggregate. Each die is one registered compute node.</span>
+					</figcaption>
+				</figure>
+				<script type="application/json" id="waferData" set:html={netJson} is:inline />
+			</div>
+		</section>
+
+		<!-- ============================================== CREDITS -->
+		<section class="sec credits" id="credits">
+			<div class="wrap cr-grid">
+				<div>
+					<h2 class="h2 rv">{t.credits.h2}</h2>
+					<p class="lead rv" style="--rd:120ms">
+						{t.credits.lead}
+						{t.credits.larger} <a href="/services">{t.credits.larger2}</a>.
+					</p>
+					<div class="cr-cta rv" style="--rd:200ms">
+						<a class="btn" href="https://t.me/libertai" target="_blank" rel="noopener">{t.credits.cta}<Icon name="ext" /></a>
+						<span class="etch">{t.credits.reply}</span>
+					</div>
+				</div>
+				<div class="reel rv" style="--rd:160ms">
+					<div class="reel-head">
+						<span class="etch">{t.credits.labelTitle}</span>
+						<span class="reel-tg">t.me/libertai</span>
+					</div>
+					<dl>
+						{
+							t.credits.terms.map(([k, v]) => (
+								<div>
+									<dt class="etch">{k}</dt>
+									<dd>{v}</dd>
+								</div>
+							))
+						}
+					</dl>
+					<div class="reel-code" aria-hidden="true"></div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== FAQ -->
+		<section class="sec faq" id="faq">
+			<div class="wrap fq-grid">
+				<h2 class="h2 rv">{t.faq.h2}</h2>
+				<div class="fq-list">
+					{
+						t.faq.items.map((f) => (
+							<details class="fq">
+								<summary>
+									<span>{f.q}</span>
+									<Icon name="plus" class="fq-ic" />
+								</summary>
+								<p>{f.a}</p>
+							</details>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================================== FINAL -->
+		<section class="final" id="final">
+			<div class="wrap fn-in">
+				<h2 class="h1 fn-h">
+					<span class="ln"><span>{t.final.h2[0]}</span></span>
+					<span class="ln"><span>{t.final.h2[1]}</span></span>
+				</h2>
+				<DsDoors flagship={flagship.name} class="rv" />
+				<p class="fn-note">{t.final.note}</p>
+			</div>
+		</section>
+	</main>
+
+	<footer class="foot">
+		<div class="wrap">
+			<div class="ft-grid">
+				<div class="ft-brand">
+					<a class="wm" href="/v/die-shot">Libert<span>AI</span></a>
+					<p>Private, confidential AI on Aleph Cloud's decentralized network. Nothing stored, nothing trained on your data.</p>
+				</div>
+				{
+					footCols.map((c) => (
+						<div>
+							<h2 class="etch">{c.title}</h2>
+							<ul>
+								{c.links.map((l) => (
+									<li>
+										<a href={l.href} {...(isExt(l.href) ? { target: "_blank", rel: "noopener" } : {})}>
+											{l.label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					))
+				}
+			</div>
+			<div class="ft-plate">
+				<span>© {year} LibertAI · Powered by Aleph Cloud</span>
+				<span class="ft-legal">{legal.map((l) => <a href={l.href}>{l.label}</a>)}</span>
+			</div>
+			<div class="ft-etch" aria-hidden="true">LibertAI</div>
+		</div>
+	</footer>
+
+	<script type="application/json" id="markData" set:html={markJson} is:inline />
+	<VariantBar current="die-shot" />
+
+	<script>
+		import "../../../scripts/variants/die-shot.ts";
+	</script>
+</Bare>

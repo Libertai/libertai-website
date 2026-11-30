@@ -9,7 +9,7 @@
 import { fetchTextModels, usd, type AggregateModel } from "./pricing.ts";
 
 /** Headline model. Every "flagship" mention on the site resolves through this. */
-export const FLAGSHIP_ID = "glm-5.3";
+export const FLAGSHIP_ID = "deepseek-v4.1-flash-1017";
 
 export interface CatalogModel {
 	id: string;
@@ -28,6 +28,8 @@ export interface Catalog {
 	flagship: CatalogModel;
 	/** Everything but the flagship, cheapest output first. */
 	others: CatalogModel[];
+	/** Models served in a TEE, flagship included when it is one. */
+	tee: CatalogModel[];
 }
 
 /** Powers of two read as 256K, everything else rounds decimally: 200000 -> 200K. */
@@ -75,7 +77,9 @@ export function loadCatalog(): Promise<Catalog> {
 			.filter((m) => m.id !== FLAGSHIP_ID)
 			.map(toModel)
 			.sort((a, b) => a.output - b.output);
-		return { flagship: toModel(flagship), others };
+		const all = [...byId.values()].map(toModel);
+		const tee = all.filter((m) => m.caps.includes("TEE"));
+		return { flagship: toModel(flagship), others, tee };
 	})();
 	return pending;
 }
@@ -85,3 +89,7 @@ export const barWidth = (m: CatalogModel, models: CatalogModel[]): number => {
 	const max = Math.max(...models.map((x) => x.output));
 	return max > 0 ? Math.round((m.output / max) * 100) : 0;
 };
+
+/** Capability chips in the page's language. The catalog keeps the English keys. */
+const CAP_FR: Record<string, string> = { Tools: "Outils", Vision: "Vision", Reasoning: "Raisonnement", TEE: "TEE" };
+export const capLabel = (cap: string, lang: "en" | "fr"): string => (lang === "fr" ? (CAP_FR[cap] ?? cap) : cap);
