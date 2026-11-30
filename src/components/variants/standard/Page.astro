@@ -1,4 +1,5 @@
 ---
+import { jsonForScript } from "../../../lib/json.ts";
 // The homepage, in the "AI-lab standard" direction the team chose: the category
 // convention played straight, product first, motion only where it explains.
 // Both languages render this one structure from src/i18n/home.ts.
@@ -97,7 +98,7 @@ const faqSchema = {
 
 const measure = att.measurement;
 const fmtHash = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
-const netJson = JSON.stringify(net?.nodes ?? []);
+const netJson = jsonForScript(net?.nodes ?? []);
 
 const samples = chatSamples(flagship.id);
 
@@ -116,7 +117,7 @@ const toolIcon = { chat: "chat", agents: "agents", code: "terminal", search: "se
 
 <Shell title={S.title} description={S.description} path={home_} lang={lang} alt={other} onHome>
 	<Fragment slot="head">
-		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} is:inline />
+		<script type="application/ld+json" set:html={jsonForScript(faqSchema)} is:inline />
 	</Fragment>
 
 	<main id="main">

@@ -1,4 +1,5 @@
 ---
+import { jsonForScript } from "../../../lib/json.ts";
 // Die Shot: the homepage as a dive from the package lid, through the die, into
 // the sealed region of silicon where confidential inference runs. Same content
 // and data flow as the Cleanroom homepage (src/components/home/Home.astro).
@@ -78,8 +79,8 @@ const bits = measure.split("").flatMap((ch) => {
 	const v = parseInt(ch, 16);
 	return [8, 4, 2, 1].map((b) => (v & b ? 1 : 0));
 });
-const netJson = JSON.stringify(net?.nodes ?? []);
-const markJson = JSON.stringify({
+const netJson = jsonForScript(net?.nodes ?? []);
+const markJson = jsonForScript({
 	model: teeModel,
 	measurement: measure,
 	vcpu: att.vcpu,
@@ -157,7 +158,7 @@ const year = new Date().getFullYear();
 	<Fragment slot="head">
 		<link rel="preload" href="/fonts/v/die-shot/HubotSans-var.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="preload" href="/fonts/v/die-shot/AzeretMono-var.woff2" as="font" type="font/woff2" crossorigin />
-		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} is:inline />
+		<script type="application/ld+json" set:html={jsonForScript(faqSchema)} is:inline />
 	</Fragment>
 
 	<canvas class="gl" id="dsGL" aria-hidden="true"></canvas>

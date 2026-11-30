@@ -1,4 +1,5 @@
 ---
+import { jsonForScript } from "../lib/json.ts";
 // The site's head (SEO, Open Graph, hreflang, structured data, analytics) with no
 // global stylesheet: each page brings its own. Base.astro is the same head plus
 // the older fab.css world.
@@ -82,7 +83,7 @@ const orgSchema = {
 
 		<meta name="theme-color" content={themeColor} />
 		<script is:inline>document.documentElement.classList.add("js");</script>
-		<script type="application/ld+json" set:html={JSON.stringify(orgSchema)} is:inline />
+		<script type="application/ld+json" set:html={jsonForScript(orgSchema)} is:inline />
 		{
 			!PREVIEW && (
 				<script

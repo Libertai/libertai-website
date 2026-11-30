@@ -1,4 +1,5 @@
 ---
+import { jsonForScript } from "../../lib/json.ts";
 // The homepage, rendered once per language from src/i18n/home.ts.
 // Live figures are baked at build time and re-read in the browser.
 import Base from "../../layouts/Base.astro";
@@ -117,14 +118,14 @@ const teeBins = models.map((m, i) => (m.caps.includes("TEE") ? i : -1)).filter((
 
 const measure = att.measurement;
 const fmtHash = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
-const netJson = JSON.stringify(net?.nodes ?? []);
+const netJson = jsonForScript(net?.nodes ?? []);
 const path = fr ? "/fr" : "/";
 const alt = fr ? "/" : "/fr";
 const cur = "€";
 ---
 
 <Base title={t.meta.title} description={t.meta.description} path={path} lang={lang} alt={alt} noindex={variantBar}>
-	<script slot="head" type="application/ld+json" set:html={JSON.stringify(faqSchema)} is:inline />
+	<script slot="head" type="application/ld+json" set:html={jsonForScript(faqSchema)} is:inline />
 	<Nav active="home" lang={lang} alt={alt} tone="clear" />
 
 	<main>

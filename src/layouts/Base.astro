@@ -1,4 +1,5 @@
 ---
+import { jsonForScript } from "../lib/json.ts";
 import "../styles/fab.css";
 
 interface Props {
@@ -88,7 +89,7 @@ const orgSchema = {
 		<script is:inline>document.documentElement.classList.add("js");</script>
 
 		<!-- Structured data -->
-		<script type="application/ld+json" set:html={JSON.stringify(orgSchema)} is:inline />
+		<script type="application/ld+json" set:html={jsonForScript(orgSchema)} is:inline />
 		{
 			!PREVIEW && (
 				<script

@@ -1,4 +1,5 @@
 ---
+import { jsonForScript } from "../../lib/json.ts";
 // The API page, in the standard world. The hero is the product working: an
 // example request against the real catalog, priced at the live per-token rate.
 // Prices come from the LTAI_PRICING aggregate at build time and are refreshed
@@ -47,7 +48,7 @@ const DOCS_API = "https://docs.libertai.io/apis/";
 const answerTokens = exampleTokens(C.answer).length;
 const promptTokens = exampleTokens(C.prompt).length;
 const cost = (promptTokens * flagship.input + answerTokens * flagship.output) / 1e6;
-const consoleData = JSON.stringify({
+const consoleData = jsonForScript({
 	rates: models.map((m) => ({ id: m.id, in: m.input, out: m.output, tee: isTee(m) })),
 	prompt: C.prompt,
 	answer: C.answer,

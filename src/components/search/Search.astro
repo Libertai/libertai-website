@@ -1,4 +1,5 @@
 ---
+import { jsonForScript } from "../../lib/json.ts";
 // The Search API page, in the standard world. Per-engine rates are read at
 // build time from the LTAI_PRICING aggregate the console bills from; the hero
 // comparator, the worker timeline and the query meter all run on them.
@@ -251,7 +252,7 @@ const typeRows = [
 						</button>
 					</div>
 					<p class="sr-only" aria-live="polite" data-cx-announce></p>
-					<script type="application/json" id="cxData" set:html={JSON.stringify(cxData)} is:inline />
+					<script type="application/json" id="cxData" set:html={jsonForScript(cxData)} is:inline />
 				</div>
 			</div>
 		</header>
@@ -435,7 +436,7 @@ const typeRows = [
 							</div>
 						</div>
 					</div>
-					<script type="application/json" id="meterData" set:html={JSON.stringify(meterData)} is:inline />
+					<script type="application/json" id="meterData" set:html={jsonForScript(meterData)} is:inline />
 				</div>
 			</div>
 		</section>
